@@ -9,7 +9,7 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
-## [0.4.5] - 2026-11-30
+## [0.4.10] - 2026-11-30
 
 ### Hinzugefügt
 - **Option „Merkzettel und Vergleich nur per POST“** (F22, Modul „Request-Härtung“, standardmäßig aus). Shopware 5.7.20 prüft in den Aktionen, die den Merkzettel (`note`: `add`, `ajaxAdd`, `delete`) oder die Vergleichsliste (`compare`: `addArticle`, `deleteArticle`, `deleteAll`) ändern, die Anfragemethode nicht ([shopware5/shopware#2603](https://github.com/shopware5/shopware/issues/2603)). Eine fremde Seite konnte sie mit einem Link oder Bild auslösen. Mit der Option lässt das Plugin diese Aktionen nur noch für POST und Ajax-Anfragen (`X-Requested-With`) zu, denn das Theme entfernt Artikel im Vergleichsmenü per Ajax mit GET (`jquery.product-compare-menu.js`); andere Anfragen ändern nichts, erhalten Status 405 mit `Allow: POST` und zeigen nur die Liste. Das Bare-Theme sendet alle Aktionen bereits als POST-Formular, Shopware prüft dort das CSRF-Token. Standardmäßig aus, weil Themes oder Plugins diese Aktionen über einfache Links (GET) auslösen könnten, etwa Vergleichslinks ohne JavaScript.
@@ -17,6 +17,58 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ### Tests
 - Unit-Tests für die Auswahl der Aktionen (`PostOnlyActions`: URL- und Methodenschreibweise, Groß-/Kleinschreibung, lesende Aktionen, andere Controller) und die Standardwerte der Option.
+
+## [0.4.9] - 2026-11-28
+
+### Hinzugefügt
+- **Sicherheits-Check: Prüfpunkt „Vertrauenswürdige Adressen für Templates“.** Gibt `template_security.trusted_uri` in der `config.php` Adressen frei, dürfen Vorlagen Inhalte von dort laden; betroffen ist z. B. `{html_image}` (GHSA-x8f6-7h7x-vqq8). Der Prüfpunkt liest die wirksame Liste aus Shopwares Smarty-Sicherheitsrichtlinie: OK, wenn sie leer ist (Standard), sonst eine Warnung mit den eingetragenen Mustern und der Empfehlung, jede passende Adresse zu prüfen und nicht benötigte Einträge zu entfernen.
+
+### Tests
+- Unit-Tests für leere, gesetzte und nicht lesbare Liste; Integrationstest (Shopware 5.6.10 und 5.7.20): 22 Prüfpunkte, der neue Punkt ist bei frischer Installation OK.
+
+### Dokumentation
+- ROADMAP: Smarty-Advisories vom 2026-11-27 eingeordnet. GHSA-966m-5mq6-5q48 (unkodierte Parameter in `{html_options}`, `{html_select_date}`, `{html_select_time}`) betrifft auch Smarty 3.1.12, wirkt aber nur, wenn eine Vorlage fremde Daten an diese Parameter übergibt; die Shopware-Vorlagen tun das nicht. GHSA-x8f6-7h7x-vqq8 (`{html_image}`) ist bei Standardeinstellung nicht erreichbar.
+
+## [0.4.8] - 2026-11-27
+
+### Sicherheit
+- **Backend-Ausgaben (F20). Wo:** Bäume im Backend (Ext JS), z. B. die Albumliste im Medienmanager. **Was:** Klassen-, Symbol- und Linkangaben der Knoten (`iconCls`, `icon`, `cls`, `href`, `hrefTarget`) wurden unkodiert in HTML-Attribute geschrieben. Das Plugin reicht diese Angaben jetzt kodiert weiter. Gültige Klassennamen und Adressen bleiben unverändert.
+
+### Dokumentation
+- ROADMAP: CVE-2026-108082 (Symfony, ReDoS über den Header `Cache-Control`) mit Primärquelle nachgetragen und eingeordnet: in Shopware 5.7.20 ohne Anmeldung erreichbar, nur im Kern behebbar (F8). Angaben zu TinyMCE (3.5.12 in 5.7.20) und Ext JS (4.1.1.1) in Abschnitt 1.2 an den Prüfstand von F7 angeglichen.
+- ROADMAP: CVE-2026-82531 für Smarty 3.1.12 geprüft, nicht betroffen; die Fehler aus GHSA-p927-2m49-9p39 ebenfalls nicht enthalten.
+
+### Tests
+- Geprüft mit dem Ext JS aus Shopware 5.7.20 und Shopwares Overrides: Baumknoten mit harmlosen Markern in den fünf Feldern erzeugen ohne die Änderung vier zusätzliche Attribute, mit ihr keines; normale Symbole und Links bleiben erhalten.
+
+## [0.4.7] - 2026-11-27
+
+### Sicherheit
+- **Request-Härtung. Wo:** Anfrage-Header und Adresse der Anfrage (`$_SERVER`), die Vorlagen über `$smarty.server` und Plugins über `getHeader()` bzw. `getServer()` lesen. **Was:** Werte mit gesperrten Smarty-Konstrukten wurden dort nicht geprüft. Die Request-Härtung leert sie jetzt, wie Shopwares eigener Eingabefilter es für seine Muster tut, und entfernt betroffene Header auch aus den Header-Daten der Anfrage. Das Protokoll nennt nur den Namen des Eintrags (z. B. `server.HTTP_USER_AGENT`), nie den Wert.
+
+### Tests
+- Integrationstest: Ein Textbaustein gibt einen Anfrage-Header über `$smarty.server` aus; normale Werte erscheinen, Werte mit gesperrten Konstrukten nicht (ohne die Änderung schlägt der Test fehl). Eine Adresse mit unkodierten Klammern liefert weiterhin eine normale Seite.
+
+## [0.4.6] - 2026-11-27
+
+### Sicherheit
+- **Request-Härtung. Wo:** Vorlagen und Plugins im Shop, die Anfragewerte über `$smarty.request` bzw. `$_REQUEST` lesen. **Was:** Werte mit gesperrten Smarty-Konstrukten wurden aus Query, Post, Cookies und Routenparametern entfernt, blieben dort aber noch lesbar. Die Request-Härtung bereinigt jetzt auch `$_REQUEST`, wie Shopwares eigener Eingabefilter. `$_SERVER` bleibt unverändert, weil das Entfernen ganzer Werte wie der Anfrage-URL die Erzeugung von Links stören würde.
+
+### Tests
+- Integrationstest: Ein Textbaustein gibt `$smarty.request.sSearch` aus; normale Suchbegriffe erscheinen, Werte mit gesperrten Konstrukten nicht (ohne die Änderung schlägt der Test fehl).
+- Auf einem echten Shop (Shopware 5.7.15) geprüft: Sicherheits-Check (21 Prüfpunkte), Sicherheits-Header, Request-Härtung und Backend-Module (Bestellungen, Kunden, Artikel, Benutzer, Protokoll, Bewertungen, Kategorien, Textbausteine, Artikel mit Editor) ohne Fehler und ohne doppelt kodierte Zeichen.
+
+## [0.4.5] - 2026-11-27
+
+### Behoben
+- **PHP-Patchstand bei Debian- und Ubuntu-Paketen** (F12). Diese Distributionen behalten die Versionsnummer bei (z. B. 8.3.6 unter Ubuntu 24.04) und liefern Sicherheitskorrekturen als Paket-Updates nach. 0.4.4 meldete solche Installationen deshalb als veraltet, auch wenn alle Korrekturen eingespielt waren. Der Prüfpunkt liest jetzt das Changelog des Pakets (`/usr/share/doc/php<Zweig>-common/changelog.Debian.gz`) und sucht darin die kritischen Lücken des Zweigs:
+  - alle genannt: OK, mit Paketversion und dem Hinweis, PHP-FPM nach Paket-Updates neu zu starten;
+  - einzelne fehlen: Warnung mit den fehlenden CVEs (eine Distribution kann ein Paket auch als nicht betroffen einstufen, daher keine Fehlermeldung).
+  - Ist das Changelog nicht lesbar (z. B. wegen `open_basedir`), gilt die Bewertung nach Versionsnummer; die Fehlermeldung weist dann auf zurückportierte Korrekturen hin.
+  - Gelesen wird nur diese eine Datei unter festem Pfad; die Prüfung sendet nichts nach außen.
+
+### Tests
+- Gegen ein echtes Ubuntu-24.04-System mit PHP 8.3.6 geprüft: Das Paket-Changelog nennt alle kritischen Korrekturen vom 21.10. und 19.11.2026; der Prüfpunkt meldet OK statt Fehler.
 
 ## [0.4.4] - 2026-11-27
 

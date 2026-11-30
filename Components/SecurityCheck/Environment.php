@@ -25,6 +25,18 @@ final class Environment
 
     public string $phpVersion = \PHP_VERSION;
 
+    /**
+     * Version of the Debian/Ubuntu PHP package; null if PHP is not such a package.
+     */
+    public ?string $phpPackage = null;
+
+    /**
+     * CVE ids listed in the changelog of that package.
+     *
+     * @var list<string>
+     */
+    public array $phpPackageCves = [];
+
     public ?bool $uploadProgressEnabled = null;
 
     /**
@@ -56,6 +68,15 @@ final class Environment
     public array $shopsWithoutHost = [];
 
     public bool $templateSandboxActive = false;
+
+    /**
+     * Patterns of remote addresses the Smarty security policy allows
+     * templates to load from ("template_security" => "trusted_uri" in
+     * config.php); null if the policy could not be read.
+     *
+     * @var list<string>|null
+     */
+    public ?array $templateTrustedUris = null;
 
     /**
      * Relative paths of protection files (.htaccess) missing in existing

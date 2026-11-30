@@ -410,8 +410,8 @@ console sw5cs:security-check > "${check_output}" 2>&1
 check_exit=$?
 set -e
 check_rows="$(grep -cE '^ +(OK|INFO|WARNING|ERROR) +' "${check_output}" || true)"
-if [[ "${check_rows}" != "21" ]]; then
-    echo "FAIL: security check: expected 21 result rows, got ${check_rows}" >&2
+if [[ "${check_rows}" != "22" ]]; then
+    echo "FAIL: security check: expected 22 result rows, got ${check_rows}" >&2
     cat "${check_output}" >&2
     exit 1
 fi
@@ -425,7 +425,7 @@ if [[ "${check_exit}" != "${expected_exit}" ]]; then
     exit 1
 fi
 rm -f "${check_output}"
-echo "  ok: console: 21 checks, exit code ${check_exit}"
+echo "  ok: console: 22 checks, exit code ${check_exit}"
 
 check_page="$(mktemp)"
 # fetch_check_page [curl args...]: GET the backend page with the current session
@@ -441,18 +441,19 @@ fi
 echo "  ok: no results without backend login (HTTP ${check_status})"
 backend_login
 fetch_check_page
-if [[ "${check_status}" != "200" || "$(grep -c 'data-check=' "${check_page}")" != "21" ]]; then
-    echo "FAIL: security check page: HTTP ${check_status}, expected 21 rows" >&2
+if [[ "${check_status}" != "200" || "$(grep -c 'data-check=' "${check_page}")" != "22" ]]; then
+    echo "FAIL: security check page: HTTP ${check_status}, expected 22 rows" >&2
     head -c 2000 "${check_page}" >&2
     exit 1
 fi
 grep -q '<tr class="ok" data-check="trusted_proxies">' "${check_page}" || { echo "FAIL: trusted_proxies not ok" >&2; exit 1; }
 grep -q '<tr class="ok" data-check="protection_files">' "${check_page}" || { echo "FAIL: protection files of the fresh installation not ok" >&2; exit 1; }
+grep -q '<tr class="ok" data-check="template_trusted_uri">' "${check_page}" || { echo "FAIL: trusted template addresses of the fresh installation not ok" >&2; exit 1; }
 if grep -q 'data-action="restore-protection-files"' "${check_page}"; then
     echo "FAIL: restore button shown although no protection file is missing" >&2
     exit 1
 fi
-echo "  ok: backend page with 21 checks"
+echo "  ok: backend page with 22 checks"
 fetch_check_page -H 'X-Forwarded-Host: sw5cs-integration.invalid'
 if [[ "$(php "${script_dir}/../Tests/Integration/http-cache.php" "${shopware_root}")" == "enabled" ]]; then
     # The HTTP cache removes forwarding headers from untrusted addresses before the controller runs.
@@ -1035,6 +1036,45 @@ if ! grep -q 'Request hardening removed values with Smarty constructs' "${plugin
     exit 1
 fi
 echo "  ok: removal is logged without the value"
+# Templates of other plugins read $_REQUEST via $smarty.request.
+snippet_state="$(mktemp)"
+php "${script_dir}/../Tests/Integration/request-snippet.php" "${shopware_root}" set "${snippet_state}" > /dev/null
+apply_changes
+storefront_search 'sw5cs-harmless {M6}'
+if ! grep -qF 'sw5cs-request[sw5cs-harmless {M6}]' "${search_page}"; then
+    echo "FAIL: \$smarty.request does not show an ordinary search term" >&2
+    exit 1
+fi
+storefront_search 'sw5cs-request-marker {fetch file="sw5cs-marker.txt"}'
+if ! grep -qF 'sw5cs-request[]' "${search_page}" || grep -q 'sw5cs-request-marker' "${search_page}"; then
+    echo "FAIL: input with a Smarty construct reached \$smarty.request" >&2
+    exit 1
+fi
+echo "  ok: input with a Smarty construct is removed from \$smarty.request"
+curl -sS --max-time 60 -G -o "${search_page}" -H 'X-Sw5cs-Test: sw5cs-harmless {M6}' --data-urlencode "sSearch=sw5cs" "${base_url}/search"
+if ! grep -qF 'sw5cs-server[sw5cs-harmless {M6}]' "${search_page}"; then
+    echo "FAIL: \$smarty.server does not show an ordinary request header" >&2
+    exit 1
+fi
+curl -sS --max-time 60 -G -o "${search_page}" -H 'X-Sw5cs-Test: sw5cs-header-marker {fetch file="sw5cs-marker.txt"}' --data-urlencode "sSearch=sw5cs" "${base_url}/search"
+if ! grep -qF 'sw5cs-server[]' "${search_page}" || grep -q 'sw5cs-header-marker' "${search_page}"; then
+    echo "FAIL: request header with a Smarty construct reached \$smarty.server" >&2
+    exit 1
+fi
+if ! grep -q '"server.HTTP_X_SW5CS_TEST"' "${plugin_logs[@]}" || grep -q 'sw5cs-header-marker' "${plugin_logs[@]}"; then
+    echo "FAIL: removed request header not logged, or logged with the value" >&2
+    exit 1
+fi
+echo "  ok: request header with a Smarty construct is removed from \$smarty.server"
+# Unencoded braces in the URL: the address is cleared like by Shopware's input filter, the page still works.
+search_status="$(curl -sS -g --max-time 60 -o "${search_page}" -w '%{http_code}' "${base_url}/search?sSearch=sw5cs-uri-marker{fetch%20file=%22sw5cs-marker.txt%22}")"
+if [[ "${search_status}" != "200" ]] || ! grep -qF 'sw5cs-request[]' "${search_page}" || grep -q 'sw5cs-uri-marker' "${search_page}"; then
+    echo "FAIL: search with unencoded braces in the address: HTTP ${search_status}" >&2
+    exit 1
+fi
+echo "  ok: address with unencoded braces still works"
+php "${script_dir}/../Tests/Integration/request-snippet.php" "${shopware_root}" restore "${snippet_state}" > /dev/null
+rm -f "${snippet_state}"
 set_config requestGuardEnabled false
 apply_changes
 storefront_search 'sw5cs-request-marker {fetch file="sw5cs-marker.txt"}'
