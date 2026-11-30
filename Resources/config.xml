@@ -211,6 +211,15 @@
             <description lang="en">Removes values with Smarty constructs of known vulnerabilities ({extends}, {fetch}, {php}, invalid {function}/{block} names, $smarty.template_object, static class access, {include} with a variable file name) from storefront requests (frontend and widgets) before Shopware or plugins process them. Like Shopware's input filter, the value is cleared and the request continues. Normal input, including braces or JSON, is not changed. Backend and REST API are not affected.</description>
         </element>
 
+        <element type="boolean">
+            <name>storefrontPostOnlyEnabled</name>
+            <label lang="de">Merkzettel und Vergleich nur per POST</label>
+            <label lang="en">Notepad and comparison only with POST</label>
+            <value>false</value>
+            <description lang="de">Lässt im Shop die Aktionen, die den Merkzettel oder die Produktvergleichsliste ändern (Hinzufügen, Entfernen, Liste leeren), nur noch für POST- und Ajax-Anfragen zu (das Theme entfernt Artikel im Vergleichsmenü per Ajax). Andere Anfragen, etwa über einen Link oder ein Bild auf einer fremden Seite, ändern nichts; sie erhalten Status 405 und sehen nur die Liste. Das Standard-Theme sendet diese Aktionen bereits als POST; Shopware prüft dabei zusätzlich das CSRF-Token. Vor dem Einschalten prüfen, ob Ihr Theme oder Ihre Plugins Merkzettel und Vergleich über einfache Links (GET) ändern, etwa Vergleichslinks ohne JavaScript.</description>
+            <description lang="en">Allows the storefront actions that change the notepad or the product comparison list (add, remove, clear the list) only for POST and Ajax requests (the theme removes items from the comparison menu via Ajax). Other requests, for example from a link or image on another site, change nothing; they receive status 405 and only see the list. The default theme already sends these actions as POST; Shopware also checks the CSRF token then. Before enabling, check whether your theme or plugins change the notepad or comparison through plain links (GET), such as comparison links without JavaScript.</description>
+        </element>
+
         <!-- Modul: Upload-Härtung / Module: Upload hardening -->
         <element type="boolean">
             <name>uploadGuardEnabled</name>
