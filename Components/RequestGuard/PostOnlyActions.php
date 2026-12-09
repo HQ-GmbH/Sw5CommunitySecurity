@@ -31,8 +31,11 @@ namespace Sw5CommunitySecurity\Components\RequestGuard;
 final class PostOnlyActions
 {
     /**
-     * Action names are compared without case and without "_" and "-": the URL
-     * form "add_article" and the method form "addArticle" are the same action.
+     * Names are compared in the form Shopware's dispatcher resolves them to:
+     * DispatchFormatHelper::formatNameForDispatch() drops every character
+     * other than letters and digits, and PHP resolves class and method names
+     * without case. So "add_article", "addArticle" and any other spelling
+     * that differs only in other characters or in case reach the same action.
      */
     private const ACTIONS = [
         'note' => ['add', 'ajaxadd', 'delete'],
@@ -48,6 +51,6 @@ final class PostOnlyActions
 
     private static function normalise(string $name): string
     {
-        return str_replace(['_', '-'], '', strtolower($name));
+        return (string) preg_replace('/[^a-z0-9]/', '', strtolower($name));
     }
 }

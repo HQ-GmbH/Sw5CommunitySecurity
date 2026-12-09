@@ -34,6 +34,13 @@ final class PostOnlyActionsTest extends TestCase
         yield 'compare delete all' => ['compare', 'deleteAll', true];
         yield 'case is ignored' => ['Note', 'ADD', true];
         yield 'dash is ignored' => ['compare', 'add-article', true];
+        yield 'dot is ignored like in the dispatcher' => ['compare', 'add.article', true];
+        yield 'space is ignored like in the dispatcher' => ['compare', 'delete all', true];
+        yield 'other characters are ignored like in the dispatcher' => ['note', 'ajax!add', true];
+        yield 'characters inside a word are ignored' => ['note', 'a.dd', true];
+        yield 'controller name, other characters ignored' => ['no.te', 'add', true];
+        yield 'controller name, case ignored' => ['COMPARE', 'delete_article', true];
+        yield 'digits are kept' => ['note', 'add2', false];
         yield 'note list only reads' => ['note', 'index', false];
         yield 'compare overlay only reads' => ['compare', 'overlay', false];
         yield 'compare list only reads' => ['compare', 'get_list', false];

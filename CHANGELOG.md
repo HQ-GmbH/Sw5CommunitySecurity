@@ -16,7 +16,8 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
   - Auswirkung der Lücke gering (P3): Es werden nur Merkzettel und Vergleichsliste des Besuchers in seiner Sitzung verändert, keine Konto- oder Bestelldaten.
 
 ### Tests
-- Unit-Tests für die Auswahl der Aktionen (`PostOnlyActions`: URL- und Methodenschreibweise, Groß-/Kleinschreibung, lesende Aktionen, andere Controller) und die Standardwerte der Option.
+- Unit-Tests für die Auswahl der Aktionen (`PostOnlyActions`: URL- und Methodenschreibweise, Groß-/Kleinschreibung, weitere Schreibweisen, die Shopwares Dispatcher derselben Aktion zuordnet, lesende Aktionen, andere Controller) und die Standardwerte der Option.
+- Integrationstest (Shopware 5.6.10, 5.7.19, 5.7.20): GET auf die ändernden Aktionen ergibt bei eingeschalteter Option Status 405 mit `Allow: POST`, auch in anderer Schreibweise; Ajax, POST und die Listen bleiben erlaubt; das Protokoll enthält keine Anfragewerte.
 
 ## [0.4.9] - 2026-11-28
 

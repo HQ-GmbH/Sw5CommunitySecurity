@@ -1108,7 +1108,8 @@ expect_status() {
 expect_status 200 "option off, GET compare/delete_all is not restricted" "${base_url}/compare/delete_all"
 set_config storefrontPostOnlyEnabled true
 apply_changes
-for action in compare/delete_all compare/delete_article/articleID/1 compare/add_article/articleID/1 note/add/ordernumber/sw5cs-marker note/delete/sDelete/1; do
+# Also spellings that Shopware's dispatcher resolves to the same action.
+for action in compare/delete_all compare/deleteAll compare/delete.all compare/delete_article/articleID/1 compare/add_article/articleID/1 note/add/ordernumber/sw5cs-marker note/a.dd/ordernumber/sw5cs-marker note/delete/sDelete/1; do
     expect_status 405 "option on, GET ${action%%/*}/${action#*/} is rejected" "${base_url}/${action}"
 done
 if ! grep -qi '^allow: POST' <(tr -d '\r' < "${raw_headers_file}"); then
