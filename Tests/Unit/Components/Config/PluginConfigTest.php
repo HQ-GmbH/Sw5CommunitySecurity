@@ -43,11 +43,19 @@ final class PluginConfigTest extends TestCase
         static::assertSame('', $config->apiAllowedAddresses);
         static::assertTrue($config->contentGuardEnabled);
         static::assertTrue($config->requestGuardEnabled);
+        static::assertFalse($config->storefrontPostOnlyEnabled);
         static::assertSame(PluginConfig::OFF, $config->cspMode);
         static::assertSame(PluginConfig::DEFAULT_CSP_FRONTEND, $config->cspFrontendPolicy);
         static::assertSame(PluginConfig::DEFAULT_CSP_BACKEND, $config->cspBackendPolicy);
         static::assertNull($config->cspReportUri);
         static::assertSame(PluginConfig::DEFAULT_PERMISSIONS_POLICY, $config->permissionsPolicy);
+    }
+
+    public function testStorefrontPostOnlyIsOptIn(): void
+    {
+        static::assertFalse(PluginConfig::fromArray(['storefrontPostOnlyEnabled' => 'garbage'])->storefrontPostOnlyEnabled);
+        static::assertTrue(PluginConfig::fromArray(['storefrontPostOnlyEnabled' => true])->storefrontPostOnlyEnabled);
+        static::assertTrue(PluginConfig::fromArray(['storefrontPostOnlyEnabled' => '1'])->storefrontPostOnlyEnabled);
     }
 
     public function testCspModeIsWhitelisted(): void

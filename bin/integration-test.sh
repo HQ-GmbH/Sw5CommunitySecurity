@@ -1087,6 +1087,54 @@ set_config requestGuardEnabled true
 apply_changes
 rm -f "${search_page}"
 
+echo "== 5m. Notepad and comparison only with POST or Ajax (storefront)"
+# "compare/delete_all" and "note/add" without a product change nothing in the
+# shop; the checks only look at the status. A POST without CSRF token is
+# rejected by Shopware itself (not with 405), which is all the check needs.
+method_status() {
+    curl -sS --max-time 60 -o /dev/null -D "${raw_headers_file}" -w '%{http_code}' "$@"
+}
+expect_status() {
+    local expected="$1" label="$2"
+    shift 2
+    local status
+    status="$(method_status "$@")"
+    if [[ "${status}" != "${expected}" ]]; then
+        echo "FAIL: ${label}: expected HTTP ${expected}, got ${status}" >&2
+        exit 1
+    fi
+    echo "  ok: ${label}: HTTP ${status}"
+}
+expect_status 200 "option off, GET compare/delete_all is not restricted" "${base_url}/compare/delete_all"
+set_config storefrontPostOnlyEnabled true
+apply_changes
+# Also spellings that Shopware's dispatcher resolves to the same action.
+for action in compare/delete_all compare/deleteAll compare/delete.all compare/delete_article/articleID/1 compare/add_article/articleID/1 note/add/ordernumber/sw5cs-marker note/a.dd/ordernumber/sw5cs-marker note/delete/sDelete/1; do
+    expect_status 405 "option on, GET ${action%%/*}/${action#*/} is rejected" "${base_url}/${action}"
+done
+if ! grep -qi '^allow: POST' <(tr -d '\r' < "${raw_headers_file}"); then
+    echo "FAIL: 405 response without 'Allow: POST'" >&2
+    exit 1
+fi
+echo "  ok: 405 response has 'Allow: POST'"
+expect_status 200 "option on, GET of the Ajax form (X-Requested-With) is allowed" -H 'X-Requested-With: XMLHttpRequest' "${base_url}/compare/delete_all"
+expect_status 200 "option on, GET note/index (list) is allowed" "${base_url}/note"
+status="$(method_status -X POST "${base_url}/compare/delete_all")"
+if [[ "${status}" == "405" ]]; then
+    echo "FAIL: option on, POST compare/delete_all was rejected with 405" >&2
+    exit 1
+fi
+echo "  ok: option on, POST is not rejected by the plugin (HTTP ${status})"
+if ! grep -q 'Storefront request with an unsuitable method' "${plugin_logs[@]}" \
+    || grep -q 'sw5cs-marker' "${plugin_logs[@]}"; then
+    echo "FAIL: rejection not logged, or logged with request data" >&2
+    exit 1
+fi
+echo "  ok: rejection is logged without request data"
+set_config storefrontPostOnlyEnabled false
+apply_changes
+expect_status 200 "option off again, GET compare/delete_all is not restricted" "${base_url}/compare/delete_all"
+
 echo "== 6. Template guard (Doctrine fallback)"
 php "${script_dir}/../Tests/Integration/doctrine-template-guard.php" "${shopware_root}"
 

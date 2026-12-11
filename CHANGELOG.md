@@ -9,6 +9,16 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+## [0.4.10] - 2026-12-11
+
+### Hinzugefügt
+- **Option „Merkzettel und Vergleich nur per POST“** (F22, Modul „Request-Härtung“, standardmäßig aus). Shopware 5.7.20 prüft in den Aktionen, die den Merkzettel (`note`: `add`, `ajaxAdd`, `delete`) oder die Vergleichsliste (`compare`: `addArticle`, `deleteArticle`, `deleteAll`) ändern, die Anfragemethode nicht ([shopware5/shopware#2603](https://github.com/shopware5/shopware/issues/2603)). Eine fremde Seite konnte sie mit einem Link oder Bild auslösen. Mit der Option lässt das Plugin diese Aktionen nur noch für POST und Ajax-Anfragen (`X-Requested-With`) zu, denn das Theme entfernt Artikel im Vergleichsmenü per Ajax mit GET (`jquery.product-compare-menu.js`); andere Anfragen ändern nichts, erhalten Status 405 mit `Allow: POST` und zeigen nur die Liste. Das Bare-Theme sendet alle Aktionen bereits als POST-Formular, Shopware prüft dort das CSRF-Token. Standardmäßig aus, weil Themes oder Plugins diese Aktionen über einfache Links (GET) auslösen könnten, etwa Vergleichslinks ohne JavaScript.
+  - Auswirkung der Lücke gering (P3): Es werden nur Merkzettel und Vergleichsliste des Besuchers in seiner Sitzung verändert, keine Konto- oder Bestelldaten.
+
+### Tests
+- Unit-Tests für die Auswahl der Aktionen (`PostOnlyActions`: URL- und Methodenschreibweise, Groß-/Kleinschreibung, weitere Schreibweisen, die Shopwares Dispatcher derselben Aktion zuordnet, lesende Aktionen, andere Controller) und die Standardwerte der Option.
+- Integrationstest (Shopware 5.6.10, 5.7.19, 5.7.20): GET auf die ändernden Aktionen ergibt bei eingeschalteter Option Status 405 mit `Allow: POST`, auch in anderer Schreibweise; Ajax, POST und die Listen bleiben erlaubt; das Protokoll enthält keine Anfragewerte.
+
 ## [0.4.9] - 2026-11-28
 
 ### Hinzugefügt
