@@ -170,7 +170,7 @@ Quelle: `composer.json` und `engine/Library/Smarty/Smarty.class.php` in [shopwar
 
 ## 4. Kern (separates Projekt)
 
-Nicht im Plugin lösbar, geplant im Projekt zur PHP-8.3/8.4-Kompatibilität des Shopware-5.7-Kerns:
+Nicht im Plugin lösbar, geplant im separaten Projekt [nuevo5](https://github.com/HQ-GmbH/nuevo5) (Fortentwicklung des Shopware-5.7-Kerns für aktuelle PHP-Versionen; derzeit Entwicklungs- und Testversion ohne Release):
 
 1. Abhängigkeiten aktualisieren, wo es ohne Bruch möglich ist (Guzzle ≥ 7.15.2, `guzzlehttp/psr7` ≥ 2.12.3, AWS SDK, FPDI ≥ 2.6.7, `jmespath.php` ≥ 2.9.1, `symfony/polyfill-intl-idn` ≥ 1.38.1, Symfony-5.4-Komponenten ≥ 5.4.56).
 2. Symfony-4.4-Komponenten (`http-foundation`, `http-kernel`, `config`, `validator`, `process`, `expression-language`): keine Upstream-Fixes mehr – Backport der Fixes oder Upgrade bewerten.
