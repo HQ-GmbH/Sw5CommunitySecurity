@@ -10,6 +10,7 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 ## [Unreleased]
 
 ### Geändert
+- README, Installation per Composer: Das Paket ist auf Packagist veröffentlicht ([hqgmbh/sw5-community-security](https://packagist.org/packages/hqgmbh/sw5-community-security)); das GitHub-Repository muss nicht mehr als Paketquelle eingetragen werden.
 - README, Abschnitt „Über das Projekt“: Die HQ GmbH wird als E-Commerce-Agentur beschrieben, die seit 2009 Shopware-Projekte umsetzt, statt als „E-Commerce- und Shopware-Agentur“.
 
 ## [0.4.10] - 2026-12-11

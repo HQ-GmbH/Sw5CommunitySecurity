@@ -121,10 +121,9 @@ bin/console sw:plugin:install --activate Sw5CommunitySecurity
 bin/console sw:cache:clear
 ```
 
-> **Hinweis:** Solange das Paket noch nicht auf Packagist veröffentlicht ist, muss das GitHub-Repository vorher als Paketquelle eingetragen werden:
-> `composer config repositories.sw5-community-security vcs https://github.com/HQ-GmbH/Sw5CommunitySecurity`
+Das Paket ist auf Packagist veröffentlicht: [hqgmbh/sw5-community-security](https://packagist.org/packages/hqgmbh/sw5-community-security). Neue Releases erscheinen dort automatisch.
 
-*Composer installs the package (type `shopware-plugin`) into `custom/plugins/Sw5CommunitySecurity/` via `composer/installers`. Since Composer 2.2 the shop project must allow that Composer plugin first (`composer config allow-plugins.composer/installers true`), otherwise the plugin ends up in `vendor/` and Shopware will not find it.*
+*Composer installs the package (type `shopware-plugin`) into `custom/plugins/Sw5CommunitySecurity/` via `composer/installers`. Since Composer 2.2 the shop project must allow that Composer plugin first (`composer config allow-plugins.composer/installers true`), otherwise the plugin ends up in `vendor/` and Shopware will not find it. The package is published on Packagist: [hqgmbh/sw5-community-security](https://packagist.org/packages/hqgmbh/sw5-community-security).*
 
 ### Option B: Installation über den Plugin-Manager (ZIP)
 1. Lade das aktuelle Release-ZIP unter [Releases](../../releases) herunter.
