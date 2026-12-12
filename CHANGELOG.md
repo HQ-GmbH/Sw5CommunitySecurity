@@ -10,6 +10,7 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 ## [Unreleased]
 
 ### Geändert
+- README, Kompatibilität: Der Hinweis zu PHP 8.3 und 8.4 nennt die Grenze von Shopware 5.7.20 (höchstens PHP 8.2) und verlinkt das separate Kern-Projekt [nuevo5](https://github.com/HQ-GmbH/nuevo5) (Entwicklungs- und Testversion ohne Release) sowie den Abschnitt zum Kern in der ROADMAP. Die ROADMAP verlinkt nuevo5 ebenfalls.
 - README, Installation per Composer: Das Paket ist auf Packagist veröffentlicht ([hqgmbh/sw5-community-security](https://packagist.org/packages/hqgmbh/sw5-community-security)); das GitHub-Repository muss nicht mehr als Paketquelle eingetragen werden.
 - README, Abschnitt „Über das Projekt“: Die HQ GmbH wird als E-Commerce-Agentur beschrieben, die seit 2009 Shopware-Projekte umsetzt, statt als „E-Commerce- und Shopware-Agentur“.
 
