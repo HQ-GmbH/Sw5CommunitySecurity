@@ -9,6 +9,9 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+### Geändert
+- README, Abschnitt „Über das Projekt“: Die HQ GmbH wird als E-Commerce-Agentur beschrieben, ohne Angabe als Shopware-Agentur; der Link führt auf die Startseite www.hqgmbh.de.
+
 ## [0.4.10] - 2026-12-11
 
 ### Hinzugefügt
