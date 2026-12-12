@@ -155,7 +155,7 @@ Mitarbeit: Grundregeln in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Über das Projekt / About the project
 
-Das Projekt wurde von der **[HQ GmbH](https://www.hqgmbh.de/unsere-leistungen/shopware-agentur/)** initiiert, einer E-Commerce- und Shopware-Agentur aus Deutschland, die seit etwa 2009 mit Shopware arbeitet (damals Shopware 3). Anlass ist das Ende der Sicherheitsupdates für Shopware 5 am 31.07.2024: Viele Shops laufen weiter, und bekannte Lücken bleiben im Kern offen.
+Das Projekt wurde von der **[HQ GmbH](https://www.hqgmbh.de/unsere-leistungen/shopware-agentur/)** initiiert, einer E-Commerce-Agentur aus Deutschland, die seit 2009 Shopware-Projekte umsetzt (damals Shopware 3). Anlass ist das Ende der Sicherheitsupdates für Shopware 5 am 31.07.2024: Viele Shops laufen weiter, und bekannte Lücken bleiben im Kern offen.
 
 Die HQ GmbH hat Architektur und Sicherheitskonzept entworfen, die bisherigen Versionen einschließlich der automatisierten Tests und der CI entwickelt und verantwortet derzeit Wartung und Releases. Quellcode, Entwicklungsverlauf, Tests und Sicherheitsentscheidungen sind öffentlich nachvollziehbar, siehe [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md), [ROADMAP.md](./ROADMAP.md) und [CHANGELOG.md](./CHANGELOG.md). Entwickler, Agenturen und Shopbetreiber können den Code prüfen, Fehler melden und Verbesserungen beitragen ([CONTRIBUTING.md](./CONTRIBUTING.md)). Ziel ist ein breiterer Kreis von Maintainern; bis dahin koordiniert die HQ GmbH das Projekt.
 
@@ -165,7 +165,7 @@ Die HQ GmbH hat Architektur und Sicherheitskonzept entworfen, die bisherigen Ver
 
 Das Projekt ist unentgeltlich und kein kommerzielles Produkt. Beratung, Wartung und Notfallsupport für Shopware-5-Shops bietet die HQ GmbH getrennt davon an: [Shopware 5 Wartung & Support](https://www.hqgmbh.de/unsere-leistungen/shopware-5-wartung-support/).
 
-*The project was initiated by **[HQ GmbH](https://www.hqgmbh.de/unsere-leistungen/shopware-agentur/)**, an e-commerce and Shopware agency from Germany working with Shopware since around 2009 (then Shopware 3), after security updates for Shopware 5 ended on 31 July 2024: many shops keep running, and known vulnerabilities remain open in the core.*
+*The project was initiated by **[HQ GmbH](https://www.hqgmbh.de/unsere-leistungen/shopware-agentur/)**, an e-commerce agency from Germany that has been building Shopware projects since 2009 (then Shopware 3), after security updates for Shopware 5 ended on 31 July 2024: many shops keep running, and known vulnerabilities remain open in the core.*
 
 *HQ GmbH designed the architecture and security concept, developed the releases so far including the automated tests and CI, and is currently responsible for maintenance and releases. Source code, development history, tests and security decisions are publicly traceable, see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md), [ROADMAP.md](./ROADMAP.md) and [CHANGELOG.md](./CHANGELOG.md). Developers, agencies and shop operators can review the code, report issues and contribute improvements ([CONTRIBUTING.md](./CONTRIBUTING.md)). The goal is a broader group of maintainers; until then, HQ GmbH coordinates the project.*
 
