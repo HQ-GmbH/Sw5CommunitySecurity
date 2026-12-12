@@ -67,7 +67,9 @@ Ein Open-Source-Security-Plugin für **Shopware 5.6.10 und 5.7.19+**, das schrit
 | `5.7.0`–`5.7.18` | – | ⚠️ nicht getestet, Update auf 5.7.20 empfohlen / not tested, update to 5.7.20 recommended |
 | `5.6.0`–`5.6.9`, `5.5` und älter / and older | – | ❌ nicht installierbar (Mindestversion 5.6.10) / not installable (minimum version 5.6.10) |
 
-*PHP 8.3 & 8.4 für den Shopware-5.7-Kern: siehe Roadmap. / PHP 8.3 & 8.4 for the Shopware 5.7 core: see roadmap.*
+**PHP 8.3 und 8.4:** Shopware 5.7.20 lässt laut `composer.json` höchstens PHP 8.2 zu. Die Anpassung des Shopware-5.7-Kerns an PHP 8.3 und 8.4 ist als separates Projekt geplant, siehe [ROADMAP, Abschnitt 4](./ROADMAP.md#4-kern-separates-projekt).
+
+*PHP 8.3 and 8.4: according to its `composer.json`, Shopware 5.7.20 allows PHP 8.2 at most. Adapting the Shopware 5.7 core to PHP 8.3 and 8.4 is planned as a separate project, see [ROADMAP, section 4](./ROADMAP.md#4-kern-separates-projekt).*
 
 > **Ältere Shopware-5.7-Versionen:** Das Plugin lässt sich unter 5.7.0–5.7.18 installieren, wird dort aber nicht getestet. Ob alle Module wie vorgesehen greifen, ist deshalb nicht belegt. Ältere 5.7-Versionen enthalten außerdem Sicherheitslücken im Shopware-Kern, die erst in späteren Versionen behoben wurden; diese kann kein Plugin schließen. Empfohlen ist daher das Update auf **Shopware 5.7.20**.
 >
