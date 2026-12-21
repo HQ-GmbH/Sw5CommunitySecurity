@@ -25,6 +25,12 @@ namespace Sw5CommunitySecurity\Components\TemplateGuard;
  * - {function name} name is inserted into generated PHP code (CVE-2021-26120)
  * - {block name}    unsafe block names (CVE-2022-29221)
  * - $smarty.template_object  sandbox escape (CVE-2021-26119), in every index form
+ * - $smarty.const   any index except a plain name: Smarty 3.1.12 strips the
+ *                   quotes of the index and inserts the rest into the
+ *                   generated PHP code (GHSA-9cmp-frq8-fff8)
+ * - {include} with caching, cache_lifetime or cache_id: renders a sub
+ *                   template with output caching, whose {nocache} sections
+ *                   are evaluated without escaping (GHSA-4qj8-vmh5-pr46)
  * - Class::member   static class access (CVE-2021-21408)
  *
  * Tags are delimited like the Smarty 3.1.12 lexer does it
@@ -35,7 +41,7 @@ namespace Sw5CommunitySecurity\Components\TemplateGuard;
  * which is mirrored here, so CSS and JavaScript braces are not affected.
  *
  * The check is deliberately conservative: the tag rules and the
- * template_object rule ignore {literal} sections and comments, so a
+ * template_object and const rules ignore {literal} sections and comments, so a
  * disallowed construct is reported wherever it appears. The static-class
  * rule scans the template twice, once like Smarty (with {literal} sections and
  * comments) and once treating everything as code, and reports both results.
@@ -84,6 +90,21 @@ final class TemplateInspector
      * $smarty.template_object, $smarty['template_object'], $smarty.{'template_object'} …
      */
     private const TEMPLATE_OBJECT_PATTERN = '/\$smarty[\s.\[\]{}\'"]*template_object/i';
+
+    /**
+     * $smarty.const in every index form. Only "$smarty.const.NAME" is
+     * accepted (SMARTY_CONST_NAME_PATTERN): Smarty compiles the plain name to
+     * a constant read. Any other index ends up in the generated PHP code.
+     */
+    private const SMARTY_CONST_PATTERN = '/\$smarty(?![A-Za-z0-9_])[\s.\[\]{}\'"]*const(?![A-Za-z0-9_])/i';
+    private const SMARTY_CONST_NAME_PATTERN = '/\G\.[A-Za-z_][A-Za-z0-9_]*/';
+
+    /**
+     * Attributes of {include} that switch on output caching for the sub
+     * template (smarty_internal_compile_include.php), as attribute or flag.
+     * Searched in the top-level mask, so values inside strings do not count.
+     */
+    private const INCLUDE_CACHING_PATTERN = '/\s(?:caching|cache_lifetime|cache_id)(?![A-Za-z0-9_\-:])/i';
     private const FUNCTION_NAME_PATTERN = '/^[A-Za-z_][A-Za-z0-9_]*$/';
     private const BLOCK_NAME_PATTERN = '/^[A-Za-z0-9_.\-]+$/';
 
@@ -139,11 +160,17 @@ final class TemplateInspector
         if (preg_match_all(self::TAG_PATTERN, $template, $matches, \PREG_OFFSET_CAPTURE) > 0) {
             foreach ($matches[1] as [$tagName, $offset]) {
                 $tagName = strtolower($tagName);
-                if (!$strict && ($tagName === 'include' || $tagName === 'math')) {
+                if (!$strict && $tagName === 'math') {
                     continue;
                 }
 
-                $finding = $this->checkTag($tagName, $this->lexTag($template, $offset - 1, $budget));
+                $lexed = $this->lexTag($template, $offset - 1, $budget);
+                // Output caching is checked in both modes, the file name only in strict mode.
+                if ($tagName === 'include' && preg_match(self::INCLUDE_CACHING_PATTERN, $lexed[2]) === 1) {
+                    $findings[] = new Finding(Finding::RULE_INCLUDE_CACHING, $this->shorten($lexed[0]));
+                }
+
+                $finding = $strict || $tagName !== 'include' ? $this->checkTag($tagName, $lexed) : null;
                 if ($finding !== null) {
                     $findings[] = $finding;
                 }
@@ -157,6 +184,16 @@ final class TemplateInspector
         if (preg_match_all(self::TEMPLATE_OBJECT_PATTERN, $template, $matches) > 0) {
             foreach ($matches[0] as $match) {
                 $findings[] = new Finding(Finding::RULE_TEMPLATE_OBJECT, $this->shorten($match));
+            }
+        }
+
+        if (preg_match_all(self::SMARTY_CONST_PATTERN, $template, $matches, \PREG_OFFSET_CAPTURE) > 0) {
+            foreach ($matches[0] as [$match, $offset]) {
+                if ($match === '$smarty.const'
+                    && preg_match(self::SMARTY_CONST_NAME_PATTERN, $template, $name, 0, $offset + \strlen($match)) === 1) {
+                    continue;
+                }
+                $findings[] = new Finding(Finding::RULE_SMARTY_CONST, $this->shorten(mb_strcut($template, $offset, self::MAX_SNIPPET_LENGTH)));
             }
         }
 

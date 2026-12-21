@@ -9,6 +9,22 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+## [0.4.11] - 2026-12-21
+
+### Sicherheit
+- **Template-Guard: Smarty-Sicherheitshinweise vom 20.12.2026 (F23).** Zwei der drei Hinweise betreffen auch das Smarty 3.1.12 in Shopware 5; beide erlauben Codeausführung über den Vorlagentext (z. B. E-Mail-Vorlagen, Textbausteine, Einkaufswelten-Element „HTML Code“). Der Template-Guard lehnt die auslösenden Konstrukte jetzt ab, ebenso der Scan bestehender Inhalte und die Request-Härtung:
+  - **`$smarty.const` mit anderem Index als einem einfachen Namen** ([GHSA-9cmp-frq8-fff8](https://github.com/smarty-php/smarty/security/advisories/GHSA-9cmp-frq8-fff8)). Smarty 3.1.12 setzt den Index ohne Anführungszeichen in den erzeugten PHP-Code ein. Erlaubt bleibt `$smarty.const.NAME`.
+  - **`{include}` mit Ausgabe-Cache** (`caching`, `cache_lifetime`, `cache_id`; [GHSA-4qj8-vmh5-pr46](https://github.com/smarty-php/smarty/security/advisories/GHSA-4qj8-vmh5-pr46)). Damit schaltet eine Vorlage den Cache für die eingebundene Vorlage ein, deren `{nocache}`-Abschnitte Smarty unmaskiert auswertet. Das gilt auch für die im strengen Modus erlaubte Form `string:{$variable}`.
+  - Beide Regeln gelten auch, wenn die strenge Prüfung von `{include}` und `{math}` ausgeschaltet ist. Shopwares Standardvorlagen und Themes verwenden keines der Konstrukte.
+  - Nicht betroffen: [GHSA-2475-g8g6-26jq](https://github.com/smarty-php/smarty/security/advisories/GHSA-2475-g8g6-26jq) (PHP-Tags, die `{strip}` teilt); Smarty 3.1.12 gibt geteilte Tags getrennt aus.
+
+### Tests
+- Unit-Tests für beide Regeln: erlaubte Schreibweisen (`$smarty.const.NAME`, auch mit Modifier und in `{if}`; Variablen mit ähnlichem Namen; `caching` nur als Text in einem Attributwert oder als Teil eines anderen Attributnamens) und abgelehnte (Index in einfachen oder doppelten Anführungszeichen, in geschweiften Klammern, aus einer Variable, als Array-Schreibweise, mit Leerzeichen; `caching` als Attribut und als Flag, `cache_lifetime`, `cache_id`, Großschreibung), auch ohne strenge Prüfung.
+- Mit dem Smarty aus Shopware 5.7.20 und harmlosen Markern geprüft: Die Vorlagen der beiden Advisories werden in Smarty 3.1.12 ausgeführt, die neuen Regeln lehnen sie in beiden Modi ab; die `{strip}`-Variante wird nicht ausgeführt.
+
+### Dokumentation
+- ROADMAP: Befund F23 und die drei Smarty-Advisories vom 20.12.2026 in der Advisory-Tabelle eingeordnet; README: geprüfte Konstrukte ergänzt.
+
 ### Geändert
 - README, Kompatibilität: Der Hinweis zu PHP 8.3 und 8.4 nennt die Grenze von Shopware 5.7.20 (höchstens PHP 8.2) und verlinkt das separate Kern-Projekt [nuevo5](https://github.com/HQ-GmbH/nuevo5) (Entwicklungs- und Testversion ohne Release) sowie den Abschnitt zum Kern in der ROADMAP. Die ROADMAP verlinkt nuevo5 ebenfalls.
 - README, Installation per Composer: Das Paket ist auf Packagist veröffentlicht ([hqgmbh/sw5-community-security](https://packagist.org/packages/hqgmbh/sw5-community-security)); das GitHub-Repository muss nicht mehr als Paketquelle eingetragen werden.
