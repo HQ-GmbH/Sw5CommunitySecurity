@@ -245,3 +245,4 @@ Tests arbeiten nur mit harmlosen Markern, die prüfen, ob eine Schutzmaßnahme g
 - Das Plugin blockiert gezielt bekannte, dokumentierte Angriffswege. Es ersetzt weder Updates von PHP, Server und Plugins noch eine individuelle Sicherheitsprüfung.
 - Getestet wird gegen Standardinstallationen. Kombinationen mit individuellen Themes und Drittanbieter-Plugins lassen sich nicht vollständig testen (README, „Grenzen der Tests“).
 - Lücken, die nicht über die genannten Erweiterungspunkte erreichbar sind, lassen sich nur im Kern schließen; dafür ist ein separates Projekt vorgesehen (ROADMAP, Abschnitt 4).
+
