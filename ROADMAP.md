@@ -179,7 +179,7 @@ Nicht im Plugin lösbar, geplant im separaten Projekt [nuevo5](https://github.co
 
 1. Abhängigkeiten aktualisieren, wo es ohne Bruch möglich ist (Guzzle ≥ 7.15.2, `guzzlehttp/psr7` ≥ 2.12.3, AWS SDK, FPDI ≥ 2.6.7, `jmespath.php` ≥ 2.9.1, `symfony/polyfill-intl-idn` ≥ 1.38.1, Symfony-5.4-Komponenten ≥ 5.4.56).
 2. Symfony-4.4-Komponenten (`http-foundation`, `http-kernel`, `config`, `validator`, `process`, `expression-language`): keine Upstream-Fixes mehr – Backport der Fixes oder Upgrade bewerten.
-3. Smarty 3.1.12: Fixes zurückportieren oder Upgrade bewerten.
+3. Smarty 3.1.12: in nuevo5 durch Smarty 4 ersetzt (seit 14.12.2026, derzeit 4.6.5 mit den Korrekturen zu den Sicherheitshinweisen vom 20.12.2026); Smarty 5 ist dort für die Zeit nach dem ersten Release geplant. In Shopware 5.7.20 bleiben die Lücken im Kern bestehen, das Plugin schwächt sie über den Template-Guard ab (siehe Abschnitt 2.1).
 4. `firebase/php-jwt` 6.x → 7 (Major-Update) und `league/flysystem` 1.x bewerten.
 5. Langfristig: TinyMCE 3.5.x und Ext JS 4.1.1 im Backend.
 
