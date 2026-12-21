@@ -61,6 +61,12 @@ final class TemplateInspectorTest extends TestCase
         yield 'double colon in single-quoted string' => ["{s name='sw5cs::marker'}Text{/s}"];
         yield 'double colon in comment' => ['{* Sw5csMarker::VALUE *}'];
         yield 'math with functions and parentheses' => ['{math equation="round(x / 3, 2)" x=$total format="%.2f"}'];
+        yield 'constant by plain name' => ['{$smarty.const.PHP_EOL}'];
+        yield 'constant by plain name with modifier' => ['{$smarty.const.SW5CS_MARKER|escape}'];
+        yield 'constant by plain name inside if' => ['{if $smarty.const.SW5CS_MARKER}x{/if}'];
+        yield 'variables named like constants' => ['{$constant} {$smarty.now} {$smartyConst}'];
+        yield 'include with cache word inside string' => ['{include file="frontend/_includes/marker.tpl" label=" caching"}'];
+        yield 'include with attribute starting like caching' => ['{include file="frontend/_includes/marker.tpl" caching_marker=1}'];
     }
 
     #[DataProvider('allowedProvider')]
@@ -150,6 +156,22 @@ final class TemplateInspectorTest extends TestCase
         yield 'template_object in double-quoted index' => ['{$smarty["template_object"]}', Finding::RULE_TEMPLATE_OBJECT];
         yield 'template_object in unquoted index' => ['{$smarty[template_object]}', Finding::RULE_TEMPLATE_OBJECT];
         yield 'template_object in brace index' => ["{\$smarty.{'template_object'}}", Finding::RULE_TEMPLATE_OBJECT];
+        yield 'constant in single-quoted index' => ["{\$smarty.const['SW5CS_MARKER']}", Finding::RULE_SMARTY_CONST];
+        yield 'constant in double-quoted index' => ['{$smarty.const["SW5CS_MARKER"]}', Finding::RULE_SMARTY_CONST];
+        yield 'constant with code in index' => ["{\$smarty.const['sw5cs_marker()']}", Finding::RULE_SMARTY_CONST];
+        yield 'constant with index split marker' => ["{\$smarty.const['x][y']}", Finding::RULE_SMARTY_CONST];
+        yield 'constant in brace index' => ["{\$smarty.const.{'SW5CS_MARKER'}}", Finding::RULE_SMARTY_CONST];
+        yield 'constant from variable index' => ['{$smarty.const.$marker}', Finding::RULE_SMARTY_CONST];
+        yield 'constant without index' => ['{$smarty.const}', Finding::RULE_SMARTY_CONST];
+        yield 'constant via array syntax' => ["{\$smarty['const']['SW5CS_MARKER']}", Finding::RULE_SMARTY_CONST];
+        yield 'constant with spaces' => ['{$smarty . const . SW5CS_MARKER}', Finding::RULE_SMARTY_CONST];
+        yield 'constant upper case' => ['{$smarty.CONST.SW5CS_MARKER}', Finding::RULE_SMARTY_CONST];
+        yield 'include with caching flag' => ['{include file="frontend/_includes/marker.tpl" caching}', Finding::RULE_INCLUDE_CACHING];
+        yield 'include with caching attribute' => ['{include file="frontend/_includes/marker.tpl" caching=1}', Finding::RULE_INCLUDE_CACHING];
+        yield 'include with cache_lifetime' => ['{include file="frontend/_includes/marker.tpl" cache_lifetime=60}', Finding::RULE_INCLUDE_CACHING];
+        yield 'include with cache_id' => ['{include file="frontend/_includes/marker.tpl" cache_id="marker"}', Finding::RULE_INCLUDE_CACHING];
+        yield 'include string variable with caching' => ['{include file="string:{$marker}" caching=1}', Finding::RULE_INCLUDE_CACHING];
+        yield 'include with caching upper case' => ["{include file='frontend/_includes/marker.tpl'\nCACHING=1}", Finding::RULE_INCLUDE_CACHING];
     }
 
     #[DataProvider('disallowedProvider')]
@@ -181,6 +203,16 @@ final class TemplateInspectorTest extends TestCase
             array_map(static fn (Finding $finding): string => $finding->rule, $inspector->inspect($template, false)),
         );
         static::assertCount(3, $inspector->inspect($template));
+    }
+
+    public function testRelaxedModeStillReportsIncludeCachingAndConstants(): void
+    {
+        $template = '{include file=$marker caching} {$smarty.const[\'SW5CS_MARKER\']}';
+
+        static::assertSame(
+            [Finding::RULE_INCLUDE_CACHING, Finding::RULE_SMARTY_CONST],
+            array_map(static fn (Finding $finding): string => $finding->rule, (new TemplateInspector())->inspect($template, false)),
+        );
     }
 
     public function testDeeplyNestedAndUnclosedInputIsInspectedInReasonableTime(): void

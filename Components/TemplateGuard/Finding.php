@@ -29,6 +29,8 @@ final class Finding
     public const RULE_TOO_DEEP = 'too-deep';
     public const RULE_STATIC_CLASS = 'static-class';
     public const RULE_TOO_LARGE = 'too-large';
+    public const RULE_SMARTY_CONST = 'smarty-const';
+    public const RULE_INCLUDE_CACHING = 'include-caching';
 
     /**
      * @readonly
