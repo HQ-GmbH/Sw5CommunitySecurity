@@ -10,6 +10,7 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 ## [Unreleased]
 
 ### Geändert
+- ROADMAP, Abschnitt 4: Der Punkt zu Smarty 3.1.12 nennt den Stand in nuevo5 (Smarty 4, derzeit 4.6.5; Smarty 5 nach dem ersten Release).
 - CI: Pull Requests, die nur Dokumentation ändern (`README.md`, `ROADMAP.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `IN-ARBEIT.md`, `docs/*.md`), überspringen die Prüfschritte. Die Jobs laufen weiter an, damit jeder Pflicht-Check unter seinem Namen gemeldet wird; Dateien, die Tests oder der SBOM-Bau lesen (`THIRD-PARTY-NOTICES.md`, `ORIGIN.md`, Lizenzdateien), zählen nicht als Dokumentation. Pushes auf `main` werden immer vollständig geprüft.
 - README, Kompatibilität: Der Hinweis auf nuevo5 nennt den Release Candidate, der im ersten Quartal 2027 erscheint und als Pilot erprobt werden kann, mit Link auf die README von nuevo5. Die ROADMAP (Abschnitt 4) nennt ihn ebenfalls.
 
