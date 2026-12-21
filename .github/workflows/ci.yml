@@ -13,9 +13,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Pull requests that only change documentation skip the checks below: their
+  # jobs still run (so every required check reports under its own name), but
+  # all steps are skipped. Files read by tests or the SBOM build
+  # (THIRD-PARTY-NOTICES.md, ORIGIN.md, LICENSE files) do not count as
+  # documentation. Pushes to main are always checked in full.
+  changes:
+    name: Änderungen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.check.outputs.code }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Only documentation changed?
+        id: check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          code=true
+          if [[ "${EVENT_NAME}" == pull_request ]]; then
+              changed="$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}")"
+              printf '%s\n' "${changed}"
+              if [[ -n "${changed}" ]] && ! grep -qvxE '(README|ROADMAP|CHANGELOG|CONTRIBUTING|SECURITY|IN-ARBEIT)\.md|docs/[^/]+\.md' <<< "${changed}"; then
+                  code=false
+              fi
+          fi
+          echo "Code checks needed: ${code}"
+          echo "code=${code}" >> "${GITHUB_OUTPUT}"
+
   test:
     name: PHP ${{ matrix.php }}
+    needs: changes
     runs-on: ubuntu-24.04
+    env:
+      CODE_CHANGED: ${{ needs.changes.outputs.code }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -27,11 +66,13 @@ jobs:
     steps:
       # Third-party actions are pinned to full commit SHAs (supply-chain hardening).
       - name: Checkout
+        if: env.CODE_CHANGED == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up PHP
+        if: env.CODE_CHANGED == 'true'
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
@@ -39,12 +80,15 @@ jobs:
           tools: composer:v2
 
       - name: Validate composer.json
+        if: env.CODE_CHANGED == 'true'
         run: composer validate --strict
 
       - name: Lint PHP files
+        if: env.CODE_CHANGED == 'true'
         run: git ls-files -z '*.php' | xargs -0 -n1 php -l
 
       - name: Check XML well-formedness
+        if: env.CODE_CHANGED == 'true'
         run: |
           php -r '
             libxml_use_internal_errors(true);
@@ -62,21 +106,24 @@ jobs:
           '
 
       - name: Install dependencies
+        if: env.CODE_CHANGED == 'true'
         run: composer install --no-interaction --no-progress --prefer-dist
 
       - name: Check for known vulnerabilities in dependencies
+        if: env.CODE_CHANGED == 'true'
         run: composer audit
 
       # Shopware 5 coding standards: php-cs-fixer with the rules of the Shopware core.
       - name: Check coding standard
-        if: matrix.php == '8.1'
+        if: env.CODE_CHANGED == 'true' && matrix.php == '8.1'
         run: vendor/bin/php-cs-fixer check --diff --show-progress=none
 
       - name: Run unit tests
+        if: env.CODE_CHANGED == 'true'
         run: vendor/bin/phpunit
 
       - name: Build release ZIP
-        if: matrix.php == '8.2'
+        if: env.CODE_CHANGED == 'true' && matrix.php == '8.2'
         run: |
           zip_path="$(bin/build-zip.sh)"
           unzip -l "$zip_path"
@@ -89,7 +136,7 @@ jobs:
       # THIRD-PARTY-NOTICES.md coverage are checked by the script; then its
       # components are checked against the OSV vulnerability database.
       - name: Build SBOM and check it against OSV
-        if: matrix.php == '8.2'
+        if: env.CODE_CHANGED == 'true' && matrix.php == '8.2'
         run: |
           sbom_path="$(php bin/build-sbom.php)"
           php -r '$bom = json_decode(file_get_contents($argv[1]), true); foreach ($bom["components"] as $c) { echo $c["name"], " ", $c["version"] ?? "-", PHP_EOL; }' "$sbom_path"
@@ -98,15 +145,20 @@ jobs:
   # The plugin code runs on PHP 7.4 (Shopware 5.6) as well; tests and tooling need PHP 8.1+.
   lint-php74:
     name: PHP 7.4 syntax
+    needs: changes
     runs-on: ubuntu-24.04
+    env:
+      CODE_CHANGED: ${{ needs.changes.outputs.code }}
     timeout-minutes: 5
     steps:
       - name: Checkout
+        if: env.CODE_CHANGED == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up PHP
+        if: env.CODE_CHANGED == 'true'
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '7.4'
@@ -114,11 +166,15 @@ jobs:
           tools: none
 
       - name: Lint plugin code and integration scripts
+        if: env.CODE_CHANGED == 'true'
         run: git ls-files -z 'Commands/*.php' 'Components/*.php' 'Controllers/*.php' 'DependencyInjection/*.php' 'Subscriber/*.php' 'Sw5CommunitySecurity.php' 'Tests/Integration/*.php' 'bin/*.php' | xargs -0 -n1 php -l
 
   static-analysis:
     name: PHPStan (Shopware ${{ matrix.shopware }})
+    needs: changes
     runs-on: ubuntu-24.04
+    env:
+      CODE_CHANGED: ${{ needs.changes.outputs.code }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -127,12 +183,14 @@ jobs:
 
     steps:
       - name: Checkout plugin
+        if: env.CODE_CHANGED == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: plugin
           persist-credentials: false
 
       - name: Checkout Shopware ${{ matrix.shopware }}
+        if: env.CODE_CHANGED == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: shopware5/shopware
@@ -141,6 +199,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up PHP
+        if: env.CODE_CHANGED == 'true'
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.1'
@@ -151,6 +210,7 @@ jobs:
       # Shopware 5.6 is only installed for the analysis (it needs PHP 7.x to run):
       # its lock file predates Composer's allow-plugins, and its platform is PHP 7.
       - name: Install dependencies
+        if: env.CODE_CHANGED == 'true'
         run: |
           if [[ "${{ matrix.shopware }}" == 5.6.* ]]; then
               composer install --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress -d shopware
@@ -160,6 +220,7 @@ jobs:
           composer install --no-interaction --no-progress -d plugin
 
       - name: Run PHPStan (level max, strict rules)
+        if: env.CODE_CHANGED == 'true'
         working-directory: plugin
         env:
           SHOPWARE_ROOT: ${{ github.workspace }}/shopware
@@ -171,7 +232,7 @@ jobs:
           fi
 
       - name: Run PHPStan on tests and tooling
-        if: matrix.shopware == '5.7.20'
+        if: env.CODE_CHANGED == 'true' && matrix.shopware == '5.7.20'
         working-directory: plugin
         env:
           SHOPWARE_ROOT: ${{ github.workspace }}/shopware
@@ -179,6 +240,7 @@ jobs:
 
   integration:
     name: Shopware ${{ matrix.shopware }} / PHP ${{ matrix.php }}
+    needs: changes
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -208,16 +270,19 @@ jobs:
           --health-retries=20
 
     env:
+      CODE_CHANGED: ${{ needs.changes.outputs.code }}
       SHOP_URL: http://127.0.0.1:8000
 
     steps:
       - name: Checkout plugin
+        if: env.CODE_CHANGED == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: plugin
           persist-credentials: false
 
       - name: Checkout Shopware ${{ matrix.shopware }}
+        if: env.CODE_CHANGED == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: shopware5/shopware
@@ -226,6 +291,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up PHP
+        if: env.CODE_CHANGED == 'true'
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
@@ -235,6 +301,7 @@ jobs:
           ini-values: memory_limit=1G
 
       - name: Install Shopware dependencies
+        if: env.CODE_CHANGED == 'true'
         working-directory: shopware
         # 5.7: same as Shopware's own Makefile, the locked laminas/laminas-code only allows PHP < 8.2.
         # 5.6: the lock file predates Composer's allow-plugins setting.
@@ -249,9 +316,11 @@ jobs:
           composer install --no-dev --no-interaction --no-progress -d recovery/common
 
       - name: Validate plugin XML against Shopware schemas
+        if: env.CODE_CHANGED == 'true'
         run: php plugin/bin/validate-xml.php shopware
 
       - name: Install Shopware
+        if: env.CODE_CHANGED == 'true'
         working-directory: shopware
         run: |
           cat > config.php <<'PHP'
@@ -275,6 +344,7 @@ jobs:
           touch recovery/install/data/install.lock
 
       - name: Install plugin from release ZIP
+        if: env.CODE_CHANGED == 'true'
         run: |
           zip_path="$(cd plugin && bin/build-zip.sh)"
           unzip -q "plugin/${zip_path}" -d shopware/custom/plugins
@@ -284,6 +354,7 @@ jobs:
           php bin/console sw:cache:clear --no-interaction
 
       - name: Run integration tests
+        if: env.CODE_CHANGED == 'true'
         run: |
           # Throwaway backend user for this CI run only, with a random password.
           export SW_ADMIN_USER=ci-admin
