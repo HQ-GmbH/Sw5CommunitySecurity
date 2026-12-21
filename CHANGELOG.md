@@ -9,6 +9,9 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+### Geändert
+- README, Kompatibilität: Der Hinweis auf nuevo5 nennt den Release Candidate, der im ersten Quartal 2027 erscheint und als Pilot erprobt werden kann, mit Link auf die README von nuevo5.
+
 ## [0.4.11] - 2026-12-21
 
 ### Sicherheit
