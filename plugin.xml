@@ -4,7 +4,7 @@
     <label lang="de">Community Security Guard</label>
     <label lang="en">Community Security Guard</label>
 
-    <version>0.4.11</version>
+    <version>0.4.12</version>
     <copyright>(c) HQ GmbH</copyright>
     <license>GPL-3.0-only</license>
     <link>https://www.hqgmbh.de/shopware-5-community-security-guard/?utm_source=shopware-plugin-manager&amp;utm_medium=referral&amp;utm_campaign=community-security-guard</link>
@@ -12,6 +12,11 @@
 
     <description lang="de">Open-Source-Security-Plugin für Shopware 5.6.10 und 5.7.19+ mit modularem Aufbau, ohne Core-Eingriffe. Enthaltene Module: HTTP-Security-Header, Template-Guard, Inhaltsprüfung, Request-Härtung, Upload-Härtung, JavaScript-Escaping, Kunden-Sessions, Backend-Konten (Zwei-Faktor-Anmeldung, Passwortregeln), Seiten-Cache, Sicherheits-Check. Von der HQ GmbH initiiertes und derzeit betreutes, unabhängiges Open-Source-Projekt, offen für Beiträge aus der Community; unentgeltlich und kein Produkt der shopware AG. Über nuevo5: die Weiterentwicklung von Shopware 5 durch die HQ GmbH, www.nuevo5.de.</description>
     <description lang="en">Open-source security plugin for Shopware 5.6.10 and 5.7.19+ with a modular design and no core modifications. Included modules: HTTP security headers, template guard, content check, request hardening, upload hardening, JavaScript escaping, customer sessions, backend accounts (two-factor login, password rules), page cache, security check. Independent open-source project initiated and currently maintained by HQ GmbH, open to community contributions; free of charge and not a shopware AG product. About nuevo5: the further development of Shopware 5 by HQ GmbH, www.nuevo5.de.</description>
+
+    <changelog version="0.4.12">
+        <changes lang="de">Sicherheit: Neues Modul „Seiten-Cache“ (standardmäßig an). Shopwares HTTP-Cache speichert Seiten und Blöcke mit Angaben eines einzelnen Besuchers und individuellen Preisen nicht mehr für andere Besucher. Beim Aktivieren und Aktualisieren wird der HTTP-Cache geleert. Gefunden und behoben bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</changes>
+        <changes lang="en">Security: new "Page cache" module (on by default). Shopware's HTTP cache no longer stores pages and blocks with data of a single visitor and individual prices for other visitors. The HTTP cache is cleared on activation and update. Found and fixed during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</changes>
+    </changelog>
 
     <changelog version="0.4.11">
         <changes lang="de">Sicherheit: Der Template-Guard lehnt zwei weitere Smarty-Konstrukte ab, über die Vorlagentext Code ausführen kann (Smarty-Sicherheitshinweise vom 20.12.2026, betreffen auch Smarty 3.1.12): $smarty.const mit einem anderen Index als einem einfachen Namen und {include} mit Ausgabe-Cache (caching, cache_lifetime, cache_id). Beide Regeln gelten auch ohne strenge Prüfung und in der Request-Härtung. Shopwares Standardvorlagen sind nicht betroffen; bestehende Inhalte prüft bin/console sw5cs:template-guard:scan.</changes>

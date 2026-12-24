@@ -9,6 +9,8 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+## [0.4.12] - 2026-12-24
+
 ### Sicherheit
 - Neues Modul „Seiten-Cache“ (Option `pageCacheGuardEnabled`, standardmäßig an): Shopwares HTTP-Cache speichert Seiten und Blöcke mit Angaben einzelner Besucher nicht mehr für andere Besucher. Beim Aktivieren und Aktualisieren des Plugins wird der HTTP-Cache geleert. Gefunden und behoben bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de
 
