@@ -1135,6 +1135,54 @@ set_config storefrontPostOnlyEnabled false
 apply_changes
 expect_status 200 "option off again, GET compare/delete_all is not restricted" "${base_url}/compare/delete_all"
 
+echo "== 5n. Page cache"
+# Shopware's HTTP cache in debug mode (set in the test shop's config.php) names
+# each request in "X-Symfony-Cache" with what it did: "store" (stored),
+# "fresh" (served from the cache) or "miss" (not stored).
+php "${script_dir}/../Tests/Integration/http-cache-plugin.php" "${shopware_root}" on
+apply_changes
+page="$(mktemp)"
+jar_page_cache="$(mktemp)"
+# cache_trace <curl arguments>: value of X-Symfony-Cache, body in ${page}
+cache_trace() {
+    curl -sS --max-time 60 -o "${page}" -D - "$@" | tr -d '\r' | grep -i '^x-symfony-cache: ' | cut -d' ' -f2- || true
+}
+# The header area shows the cart and account block of the visitor.
+info_block='checkout[^;]*: [^;]*'
+cache_trace "${base_url}/" > /dev/null
+trace="$(cache_trace "${base_url}/")"
+if [[ -z "${trace}" ]]; then
+    echo "FAIL: no X-Symfony-Cache header, is the HTTP cache debug mode on?" >&2
+    exit 1
+fi
+if ! grep -q 'GET /: fresh' <<< "${trace}" || ! grep -qE "${info_block}fresh" <<< "${trace}"; then
+    echo "FAIL: guest page and its header block not served from the cache: ${trace}" >&2
+    exit 1
+fi
+echo "  ok: guest page and its header block are served from the cache"
+frontend_login "${jar_page_cache}"
+expect_customer "${jar_page_cache}" logged-in "customer can log in with the HTTP cache"
+cache_trace -b "${jar_page_cache}" -c "${jar_page_cache}" "${base_url}/" > /dev/null
+trace="$(cache_trace -b "${jar_page_cache}" -c "${jar_page_cache}" "${base_url}/")"
+if ! grep -qE "${info_block}" <<< "${trace}" || grep -qE "${info_block}(store|fresh)" <<< "${trace}"; then
+    echo "FAIL: header block of the customer stored or served from the cache: ${trace}" >&2
+    exit 1
+fi
+if ! grep -q 'Integration' "${page}"; then
+    echo "FAIL: page of the customer does not show the customer's name" >&2
+    exit 1
+fi
+echo "  ok: header block with the customer's name is not stored"
+trace="$(cache_trace "${base_url}/")"
+if ! grep -q 'GET /: fresh' <<< "${trace}" || grep -q 'Integration' "${page}"; then
+    echo "FAIL: guest page after the customer's visit not from the cache or with the customer's name: ${trace}" >&2
+    exit 1
+fi
+echo "  ok: guest page after the customer's visit comes from the cache, without the customer's name"
+php "${script_dir}/../Tests/Integration/http-cache-plugin.php" "${shopware_root}" off
+apply_changes
+rm -f "${page}" "${jar_page_cache}" "${customer_page}"
+
 echo "== 6. Template guard (Doctrine fallback)"
 php "${script_dir}/../Tests/Integration/doctrine-template-guard.php" "${shopware_root}"
 

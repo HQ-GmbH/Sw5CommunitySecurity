@@ -9,6 +9,10 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+### Geändert
+- CI: Composer-Downloads werden zwischen den Läufen zwischengespeichert. Schlägt eine Installation fehl, etwa weil GitHub Downloads zeitweise ablehnt, wird sie nach einer Pause bis zu zweimal wiederholt (`bin/ci-composer.sh`).
+- Integrationstest: neuer Abschnitt „Page cache“ mit eingeschaltetem HTTP-Cache von Shopware. Geprüft wird, dass Gastseiten aus dem Cache kommen, dass der Kopfblock mit dem Namen eines angemeldeten Kunden nicht gespeichert wird und dass die Anmeldung funktioniert. Die Testinstallation läuft dafür mit dem Debug-Modus des HTTP-Caches.
+
 ## [0.4.12] - 2026-12-24
 
 ### Sicherheit
