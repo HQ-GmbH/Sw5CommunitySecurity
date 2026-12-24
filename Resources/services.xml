@@ -69,6 +69,13 @@
             <tag name="shopware.event_subscriber"/>
         </service>
 
+        <service id="Sw5CommunitySecurity\Subscriber\PageCacheSubscriber"
+                 class="Sw5CommunitySecurity\Subscriber\PageCacheSubscriber" public="true">
+            <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
+            <argument type="service" id="service_container"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
         <service id="Sw5CommunitySecurity\Components\ContentGuard\HtmlInspector"
                  class="Sw5CommunitySecurity\Components\ContentGuard\HtmlInspector"/>
 

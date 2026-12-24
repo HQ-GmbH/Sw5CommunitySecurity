@@ -9,6 +9,11 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+## [0.4.12] - 2026-12-24
+
+### Sicherheit
+- Neues Modul „Seiten-Cache“ (Option `pageCacheGuardEnabled`, standardmäßig an): Shopwares HTTP-Cache speichert Seiten und Blöcke mit Angaben einzelner Besucher nicht mehr für andere Besucher. Beim Aktivieren und Aktualisieren des Plugins wird der HTTP-Cache geleert. Gefunden und behoben bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de
+
 ### Geändert
 - ROADMAP, Abschnitt 4: Der Punkt zu Smarty 3.1.12 nennt den Stand in nuevo5 (Smarty 4, derzeit 4.6.5; Smarty 5 nach dem ersten Release).
 - CI: Pull Requests, die nur Dokumentation ändern (`README.md`, `ROADMAP.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `IN-ARBEIT.md`, `docs/*.md`), überspringen die Prüfschritte. Die Jobs laufen weiter an, damit jeder Pflicht-Check unter seinem Namen gemeldet wird; Dateien, die Tests oder der SBOM-Bau lesen (`THIRD-PARTY-NOTICES.md`, `ORIGIN.md`, Lizenzdateien), zählen nicht als Dokumentation. Pushes auf `main` werden immer vollständig geprüft.

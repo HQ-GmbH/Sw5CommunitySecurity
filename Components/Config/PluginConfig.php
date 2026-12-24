@@ -136,6 +136,11 @@ final class PluginConfig
     /**
      * @readonly
      */
+    public bool $pageCacheGuardEnabled;
+
+    /**
+     * @readonly
+     */
     public bool $uploadGuardEnabled;
 
     /**
@@ -214,7 +219,7 @@ final class PluginConfig
     /**
      * @param self::OFF|self::CSP_MODE_REPORT_ONLY|self::CSP_MODE_ENFORCE $cspMode
      */
-    private function __construct(bool $securityHeadersEnabled, bool $securityHeadersInBackend, bool $xContentTypeOptions, string $xFrameOptions, string $referrerPolicy, int $hstsMaxAge, bool $hstsIncludeSubDomains, bool $templateGuardEnabled, bool $templateGuardStrictIncludeMath, bool $uploadGuardEnabled, bool $javaScriptEscapeEnabled, bool $protectionFilesAutoRestore, bool $customerSessionSingleLogin, string $customerSessionCookieSameSite, bool $backendTwoFactorEnabled, bool $backendPasswordPolicyEnabled, int $backendPasswordMinLength, string $cspMode, ?string $cspFrontendPolicy, ?string $cspBackendPolicy, ?string $cspReportUri, ?string $permissionsPolicy, string $apiAllowedAddresses, bool $contentGuardEnabled, bool $requestGuardEnabled, bool $storefrontPostOnlyEnabled)
+    private function __construct(bool $securityHeadersEnabled, bool $securityHeadersInBackend, bool $xContentTypeOptions, string $xFrameOptions, string $referrerPolicy, int $hstsMaxAge, bool $hstsIncludeSubDomains, bool $templateGuardEnabled, bool $templateGuardStrictIncludeMath, bool $uploadGuardEnabled, bool $javaScriptEscapeEnabled, bool $protectionFilesAutoRestore, bool $customerSessionSingleLogin, string $customerSessionCookieSameSite, bool $backendTwoFactorEnabled, bool $backendPasswordPolicyEnabled, int $backendPasswordMinLength, string $cspMode, ?string $cspFrontendPolicy, ?string $cspBackendPolicy, ?string $cspReportUri, ?string $permissionsPolicy, string $apiAllowedAddresses, bool $contentGuardEnabled, bool $requestGuardEnabled, bool $storefrontPostOnlyEnabled, bool $pageCacheGuardEnabled)
     {
         $this->securityHeadersEnabled = $securityHeadersEnabled;
         $this->securityHeadersInBackend = $securityHeadersInBackend;
@@ -242,6 +247,7 @@ final class PluginConfig
         $this->contentGuardEnabled = $contentGuardEnabled;
         $this->requestGuardEnabled = $requestGuardEnabled;
         $this->storefrontPostOnlyEnabled = $storefrontPostOnlyEnabled;
+        $this->pageCacheGuardEnabled = $pageCacheGuardEnabled;
     }
 
     /**
@@ -276,6 +282,7 @@ final class PluginConfig
             self::toBool($raw['contentGuardEnabled'] ?? null, true),
             self::toBool($raw['requestGuardEnabled'] ?? null, true),
             self::toBool($raw['storefrontPostOnlyEnabled'] ?? null, false),
+            self::toBool($raw['pageCacheGuardEnabled'] ?? null, true),
         );
     }
 

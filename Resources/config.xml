@@ -220,6 +220,16 @@
             <description lang="en">Allows the storefront actions that change the notepad or the product comparison list (add, remove, clear the list) only for POST and Ajax requests (the theme removes items from the comparison menu via Ajax). Other requests, for example from a link or image on another site, change nothing; they receive status 405 and only see the list. The default theme already sends these actions as POST; Shopware also checks the CSRF token then. Before enabling, check whether your theme or plugins change the notepad or comparison through plain links (GET), such as comparison links without JavaScript.</description>
         </element>
 
+        <!-- Modul: Seiten-Cache / Module: Page cache -->
+        <element type="boolean">
+            <name>pageCacheGuardEnabled</name>
+            <label lang="de">Modul „Seiten-Cache“ aktiv</label>
+            <label lang="en">Module "Page cache" enabled</label>
+            <value>true</value>
+            <description lang="de">Verhindert, dass Shopwares HTTP-Cache Seiten und Blöcke mit Angaben eines einzelnen Besuchers und individuellen Preisen für andere Besucher speichert. Diese Antworten werden mit „Cache-Control: private, no-cache“ gesendet; Seiten für Gäste werden weiter aus dem Cache ausgeliefert. Ohne aktiven HTTP-Cache ändert das Modul nichts. Beim Aktivieren und Aktualisieren wird der HTTP-Cache geleert. Gefunden und behoben bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</description>
+            <description lang="en">Keeps Shopware's HTTP cache from storing pages and blocks with data of a single visitor and individual prices for other visitors. These answers are sent with "Cache-Control: private, no-cache"; pages for guests are still served from the cache. Without an active HTTP cache the module changes nothing. The HTTP cache is cleared on activation and update. Found and fixed during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
+        </element>
+
         <!-- Modul: Upload-Härtung / Module: Upload hardening -->
         <element type="boolean">
             <name>uploadGuardEnabled</name>

@@ -44,11 +44,19 @@ final class PluginConfigTest extends TestCase
         static::assertTrue($config->contentGuardEnabled);
         static::assertTrue($config->requestGuardEnabled);
         static::assertFalse($config->storefrontPostOnlyEnabled);
+        static::assertTrue($config->pageCacheGuardEnabled);
         static::assertSame(PluginConfig::OFF, $config->cspMode);
         static::assertSame(PluginConfig::DEFAULT_CSP_FRONTEND, $config->cspFrontendPolicy);
         static::assertSame(PluginConfig::DEFAULT_CSP_BACKEND, $config->cspBackendPolicy);
         static::assertNull($config->cspReportUri);
         static::assertSame(PluginConfig::DEFAULT_PERMISSIONS_POLICY, $config->permissionsPolicy);
+    }
+
+    public function testPageCacheGuardIsOnByDefault(): void
+    {
+        static::assertTrue(PluginConfig::fromArray(['pageCacheGuardEnabled' => 'garbage'])->pageCacheGuardEnabled);
+        static::assertFalse(PluginConfig::fromArray(['pageCacheGuardEnabled' => false])->pageCacheGuardEnabled);
+        static::assertFalse(PluginConfig::fromArray(['pageCacheGuardEnabled' => '0'])->pageCacheGuardEnabled);
     }
 
     public function testStorefrontPostOnlyIsOptIn(): void
