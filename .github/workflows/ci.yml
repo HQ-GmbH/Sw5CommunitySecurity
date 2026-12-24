@@ -79,6 +79,20 @@ jobs:
           coverage: none
           tools: composer:v2
 
+      # Package downloads are kept between runs, so fewer requests reach GitHub.
+      - name: Find Composer download cache
+        id: composer-cache
+        if: env.CODE_CHANGED == 'true'
+        run: echo "dir=$(composer config --global cache-files-dir)" >> "${GITHUB_OUTPUT}"
+
+      - name: Cache Composer downloads
+        if: env.CODE_CHANGED == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ github.job }}-${{ matrix.shopware }}-${{ matrix.php }}-${{ hashFiles('**/composer.json', '**/composer.lock') }}
+          restore-keys: composer-${{ github.job }}-${{ matrix.shopware }}-${{ matrix.php }}-
+
       - name: Validate composer.json
         if: env.CODE_CHANGED == 'true'
         run: composer validate --strict
@@ -107,7 +121,7 @@ jobs:
 
       - name: Install dependencies
         if: env.CODE_CHANGED == 'true'
-        run: composer install --no-interaction --no-progress --prefer-dist
+        run: bin/ci-composer.sh install --no-interaction --no-progress --prefer-dist
 
       - name: Check for known vulnerabilities in dependencies
         if: env.CODE_CHANGED == 'true'
@@ -207,17 +221,31 @@ jobs:
           tools: composer:v2
           extensions: gd, intl, zip, pdo_mysql, mbstring, curl, xml, dom, simplexml, iconv, zlib, openssl
 
+      # Package downloads are kept between runs, so fewer requests reach GitHub.
+      - name: Find Composer download cache
+        id: composer-cache
+        if: env.CODE_CHANGED == 'true'
+        run: echo "dir=$(composer config --global cache-files-dir)" >> "${GITHUB_OUTPUT}"
+
+      - name: Cache Composer downloads
+        if: env.CODE_CHANGED == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ github.job }}-${{ matrix.shopware }}-${{ matrix.php }}-${{ hashFiles('**/composer.json', '**/composer.lock') }}
+          restore-keys: composer-${{ github.job }}-${{ matrix.shopware }}-${{ matrix.php }}-
+
       # Shopware 5.6 is only installed for the analysis (it needs PHP 7.x to run):
       # its lock file predates Composer's allow-plugins, and its platform is PHP 7.
       - name: Install dependencies
         if: env.CODE_CHANGED == 'true'
         run: |
           if [[ "${{ matrix.shopware }}" == 5.6.* ]]; then
-              composer install --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress -d shopware
+              plugin/bin/ci-composer.sh install --no-dev --no-scripts --no-plugins --ignore-platform-reqs --no-interaction --no-progress -d shopware
           else
-              composer install --no-dev --no-scripts --no-interaction --no-progress -d shopware
+              plugin/bin/ci-composer.sh install --no-dev --no-scripts --no-interaction --no-progress -d shopware
           fi
-          composer install --no-interaction --no-progress -d plugin
+          plugin/bin/ci-composer.sh install --no-interaction --no-progress -d plugin
 
       - name: Run PHPStan (level max, strict rules)
         if: env.CODE_CHANGED == 'true'
@@ -300,6 +328,20 @@ jobs:
           extensions: gd, intl, zip, pdo_mysql, mbstring, curl, xml, dom, simplexml, iconv, zlib, openssl
           ini-values: memory_limit=1G
 
+      # Package downloads are kept between runs, so fewer requests reach GitHub.
+      - name: Find Composer download cache
+        id: composer-cache
+        if: env.CODE_CHANGED == 'true'
+        run: echo "dir=$(composer config --global cache-files-dir)" >> "${GITHUB_OUTPUT}"
+
+      - name: Cache Composer downloads
+        if: env.CODE_CHANGED == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ github.job }}-${{ matrix.shopware }}-${{ matrix.php }}-${{ hashFiles('**/composer.json', '**/composer.lock') }}
+          restore-keys: composer-${{ github.job }}-${{ matrix.shopware }}-${{ matrix.php }}-
+
       - name: Install Shopware dependencies
         if: env.CODE_CHANGED == 'true'
         working-directory: shopware
@@ -308,12 +350,12 @@ jobs:
         run: |
           if [[ "${{ matrix.shopware }}" == 5.6.* ]]; then
               composer config --no-plugins allow-plugins true
-              composer install --no-dev --no-interaction --no-progress
+              ../plugin/bin/ci-composer.sh install --no-dev --no-interaction --no-progress
               composer config --no-plugins -d recovery/common allow-plugins true
           else
-              composer update laminas/laminas-code --no-dev --no-interaction --no-progress
+              ../plugin/bin/ci-composer.sh update laminas/laminas-code --no-dev --no-interaction --no-progress
           fi
-          composer install --no-dev --no-interaction --no-progress -d recovery/common
+          ../plugin/bin/ci-composer.sh install --no-dev --no-interaction --no-progress -d recovery/common
 
       - name: Validate plugin XML against Shopware schemas
         if: env.CODE_CHANGED == 'true'
@@ -333,6 +375,8 @@ jobs:
                   'host' => '127.0.0.1',
                   'port' => '3306',
               ],
+              // Debug mode adds the X-Symfony-Cache header the page cache checks read.
+              'httpcache' => ['debug' => true],
           ];
           PHP
           php bin/console sw:database:setup --steps=drop,create,import --no-interaction
