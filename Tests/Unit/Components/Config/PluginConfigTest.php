@@ -41,6 +41,8 @@ final class PluginConfigTest extends TestCase
         static::assertFalse($config->backendPasswordPolicyEnabled);
         static::assertSame(12, $config->backendPasswordMinLength);
         static::assertSame('', $config->apiAllowedAddresses);
+        static::assertSame('', $config->apiMediaSources);
+        static::assertTrue($config->backendAccessGuardEnabled);
         static::assertTrue($config->contentGuardEnabled);
         static::assertTrue($config->requestGuardEnabled);
         static::assertFalse($config->storefrontPostOnlyEnabled);
@@ -73,19 +75,21 @@ final class PluginConfigTest extends TestCase
 
     public function testNewModulesAreOnByDefault(): void
     {
-        $off = PluginConfig::fromArray(['apiGuardEnabled' => false, 'linkGuardEnabled' => '0', 'outputEscapeEnabled' => false, 'csvGuardEnabled' => '0', 'formGuardEnabled' => false]);
+        $off = PluginConfig::fromArray(['apiGuardEnabled' => false, 'linkGuardEnabled' => '0', 'outputEscapeEnabled' => false, 'csvGuardEnabled' => '0', 'formGuardEnabled' => false, 'backendAccessGuardEnabled' => '0']);
         static::assertFalse($off->apiGuardEnabled);
         static::assertFalse($off->linkGuardEnabled);
         static::assertFalse($off->outputEscapeEnabled);
         static::assertFalse($off->csvGuardEnabled);
         static::assertFalse($off->formGuardEnabled);
+        static::assertFalse($off->backendAccessGuardEnabled);
 
-        $invalid = PluginConfig::fromArray(['apiGuardEnabled' => 'garbage', 'linkGuardEnabled' => 'garbage', 'outputEscapeEnabled' => 'garbage', 'csvGuardEnabled' => 'garbage', 'formGuardEnabled' => 'garbage']);
+        $invalid = PluginConfig::fromArray(['apiGuardEnabled' => 'garbage', 'linkGuardEnabled' => 'garbage', 'outputEscapeEnabled' => 'garbage', 'csvGuardEnabled' => 'garbage', 'formGuardEnabled' => 'garbage', 'backendAccessGuardEnabled' => 'garbage']);
         static::assertTrue($invalid->apiGuardEnabled);
         static::assertTrue($invalid->linkGuardEnabled);
         static::assertTrue($invalid->outputEscapeEnabled);
         static::assertTrue($invalid->csvGuardEnabled);
         static::assertTrue($invalid->formGuardEnabled);
+        static::assertTrue($invalid->backendAccessGuardEnabled);
     }
 
     public function testStorefrontPostOnlyIsOptIn(): void
@@ -139,6 +143,8 @@ final class PluginConfigTest extends TestCase
     {
         static::assertSame("192.0.2.10\n198.51.100.0/24", PluginConfig::fromArray(['apiAllowedAddresses' => " 192.0.2.10\n198.51.100.0/24 \n"])->apiAllowedAddresses);
         static::assertSame('', PluginConfig::fromArray(['apiAllowedAddresses' => ['192.0.2.10']])->apiAllowedAddresses);
+        static::assertSame('images.internal.example', PluginConfig::fromArray(['apiMediaSources' => " images.internal.example\n"])->apiMediaSources);
+        static::assertSame('', PluginConfig::fromArray(['apiMediaSources' => ['/']])->apiMediaSources);
     }
 
     public function testCustomerSessionOptions(): void

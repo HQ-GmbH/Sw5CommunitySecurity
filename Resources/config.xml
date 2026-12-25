@@ -246,8 +246,18 @@
             <label lang="de">Modul „REST-API-Härtung“ aktiv</label>
             <label lang="en">Module "REST API hardening" enabled</label>
             <value>true</value>
-            <description lang="de">Zugriffe auf Adressen, Übersetzungen, Medien, Varianten, Hersteller, Zahlungsarten, Eigenschaften, Einstellungen und den Cache brauchen in der REST-API die gleichen Rechte wie im Backend. Antworten enthalten keine Anmeldedaten von Kunden und keine internen Fehlerangaben. Vor dem Aktivieren prüfen, ob die Rolle des API-Benutzers die nötigen Rechte hat; Administratoren sind nicht betroffen. Schnittstellen, die Passwort-Hashes von Kunden lesen (z. B. für einen Umzug), brauchen die Einstellung „Nein“, solange sie laufen. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</description>
-            <description lang="en">In the REST API, access to addresses, translations, media, variants, manufacturers, payment methods, properties, settings and the cache needs the same rights as in the backend. Answers contain no login data of customers and no internal error details. Check before enabling that the role of the API user has the necessary rights; administrators are not affected. Interfaces that read password hashes of customers (e.g. for a migration) need the setting "No" while they run. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
+            <description lang="de">Zugriffe auf Adressen, Übersetzungen, Medien, Varianten, Hersteller, Zahlungsarten, Eigenschaften, Einstellungen und den Cache brauchen in der REST-API die gleichen Rechte wie im Backend. Antworten enthalten keine Anmeldedaten von Kunden und keine internen Fehlerangaben. Dateien lädt die API nur von erlaubten Quellen (siehe „REST-API: weitere Quellen für Dateien“). Vor dem Aktivieren prüfen, ob die Rolle des API-Benutzers die nötigen Rechte hat; Administratoren sind nicht betroffen. Schnittstellen, die Passwort-Hashes von Kunden lesen (z. B. für einen Umzug), brauchen die Einstellung „Nein“, solange sie laufen. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</description>
+            <description lang="en">In the REST API, access to addresses, translations, media, variants, manufacturers, payment methods, properties, settings and the cache needs the same rights as in the backend. Answers contain no login data of customers and no internal error details. The API loads files only from allowed sources (see "REST API: further sources for files"). Check before enabling that the role of the API user has the necessary rights; administrators are not affected. Interfaces that read password hashes of customers (e.g. for a migration) need the setting "No" while they run. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
+        </element>
+
+        <!-- Modul: Backend-Zugriffe / Module: Backend access -->
+        <element type="boolean">
+            <name>backendAccessGuardEnabled</name>
+            <label lang="de">Modul „Backend-Zugriffe“ aktiv</label>
+            <label lang="en">Module "Backend access" enabled</label>
+            <value>true</value>
+            <description lang="de">Backend-Antworten enthalten nur, was die Rolle sehen darf: eigene SQL-Bedingungen der Versandkosten nur mit dem Recht „sql_rule“, Daten der letzten E-Mail in den E-Mail-Vorlagen nur mit dem Recht, Kunden zu bearbeiten (sonst Beispielwerte). Belege werden nur mit gültigem Sicherheits-Token erstellt; Belege und Protokolldateien werden nicht zwischengespeichert. Die PHP-Info zeigt keine Umgebungsvariablen. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</description>
+            <description lang="en">Backend answers only contain what the role may see: own SQL conditions of the shipping costs only with the right "sql_rule", data of the last email in the email templates only with the right to edit customers (otherwise example values). Documents are only created with a valid security token; documents and log files are not cached. The PHP info shows no environment variables. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
         </element>
 
         <!-- Modul: Links und Codes / Module: Links and codes -->
@@ -276,7 +286,7 @@
             <label lang="de">Modul „Textausgabe“ aktiv</label>
             <label lang="en">Module "Text output" enabled</label>
             <value>true</value>
-            <description lang="de">Gibt Texte von Kunden und Autoren (Namen, Adressen, Bestellkommentare, Bewertungen) in Belegen, im Shop und in der Backend-Suche als Text statt als HTML aus, auch in angepassten Vorlagen. Wirkt auf kompilierte Templates und damit für alle Shops; maßgeblich ist der Wert im Hauptshop. Beim Speichern werden die kompilierten Templates automatisch neu erzeugt. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</description>
+            <description lang="de">Gibt Texte von Kunden und Autoren (Namen, Adressen, Bestellkommentare, Bewertungen) sowie Auswahlfelder von Formularen in Belegen, im Shop und in der Backend-Suche als Text statt als HTML aus, auch in angepassten Vorlagen. Wirkt auf kompilierte Templates und damit für alle Shops; maßgeblich ist der Wert im Hauptshop. Beim Speichern werden die kompilierten Templates automatisch neu erzeugt. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</description>
             <description lang="en">Outputs texts of customers and authors (names, addresses, order comments, reviews) in documents, the storefront and the backend search as text instead of HTML, also in customised templates. Acts on compiled templates and therefore on all shops; the value of the default shop applies. Compiled templates are regenerated automatically when the setting is saved. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
         </element>
 
@@ -296,8 +306,8 @@
             <label lang="de">Modul „Upload-Härtung“ aktiv</label>
             <label lang="en">Module "Upload hardening" enabled</label>
             <value>true</value>
-            <description lang="de">Lehnt hochgeladene Dateien ab, die ein Webserver ausführen könnte (z. B. .phar, .php7, .pht, auch als Mehrfachendung wie bild.phar.jpg) oder die ein PHAR-Archiv enthalten (auch getarnt als Bild), sowie SVG-Bilder mit Skript. Gilt für Medienverwaltung, ESD-Dateien, Snippet- und Einkaufswelten-Import sowie alle übrigen Uploads; der Plugin-Installer ist ausgenommen.</description>
-            <description lang="en">Rejects uploaded files that a web server might execute (e.g. .phar, .php7, .pht, also as a double extension like image.phar.jpg) or that contain a PHAR archive (also disguised as an image), as well as SVG images with script. Applies to the media manager, ESD files, snippet and shopping world import and all other uploads; the plugin installer is excluded.</description>
+            <description lang="de">Lehnt hochgeladene Dateien ab, die ein Webserver ausführen könnte (z. B. .phar, .php7, .pht, auch als Mehrfachendung wie bild.phar.jpg) oder die ein PHAR-Archiv enthalten (auch getarnt als Bild), sowie SVG-Bilder mit Skript. Gilt für Medienverwaltung, ESD-Dateien, Snippet- und Einkaufswelten-Import sowie alle übrigen Uploads; der Plugin-Installer ist ausgenommen. Der Import von Einkaufswelten ist auf 5.000 Dateien und 1 GB begrenzt.</description>
+            <description lang="en">Rejects uploaded files that a web server might execute (e.g. .phar, .php7, .pht, also as a double extension like image.phar.jpg) or that contain a PHAR archive (also disguised as an image), as well as SVG images with script. Applies to the media manager, ESD files, snippet and shopping world import and all other uploads; the plugin installer is excluded. The import of shopping worlds is limited to 5,000 files and 1 GB.</description>
         </element>
 
         <!-- Modul: JavaScript-Escaping / Module: JavaScript escaping -->
@@ -388,6 +398,14 @@
             <value></value>
             <description lang="de">IP-Adressen oder Bereiche (CIDR, z. B. 203.0.113.10 oder 198.51.100.0/24, auch IPv6), getrennt durch Zeilenumbruch, Komma oder Leerzeichen. Ist etwas eingetragen, nimmt die REST-API nur noch Anfragen von diesen Adressen an (sonst Status 403); ungültige Einträge erlauben nichts. Leer: keine Beschränkung. Hinter einem Proxy zählt die Adresse laut „trustedproxies“.</description>
             <description lang="en">IP addresses or ranges (CIDR, e.g. 203.0.113.10 or 198.51.100.0/24, IPv6 as well), separated by line breaks, commas or spaces. If anything is entered, the REST API only accepts requests from these addresses (otherwise status 403); invalid entries allow nothing. Empty: no restriction. Behind a proxy, the address according to "trustedproxies" counts.</description>
+        </element>
+        <element type="textarea">
+            <name>apiMediaSources</name>
+            <label lang="de">REST-API: weitere Quellen für Dateien</label>
+            <label lang="en">REST API: further sources for files</label>
+            <value></value>
+            <description lang="de">Bilder, Medien und Download-Dateien lädt die REST-API nur von öffentlichen http- und https-Adressen, von den Domains des Shops und aus mitgesendeten Daten. Liefert eine Schnittstelle Dateien über einen internen Server, FTP oder ein Verzeichnis des Servers, hier eintragen, je Zeile eine Quelle: Hostname oder IP-Adresse (bilder.intern.example), ftp://host oder ein absoluter Pfad (/var/www/import). Möglichst eng fassen; ein Verzeichnis gilt mit allen Unterverzeichnissen. Wirkt nur mit eingeschaltetem Modul „REST-API-Härtung“.</description>
+            <description lang="en">The REST API loads images, media and download files only from public http and https addresses, from the domains of the shop and from data sent along. If an interface delivers files from an internal server, FTP or a directory of the server, enter it here, one source per line: host name or IP address (images.internal.example), ftp://host or an absolute path (/var/www/import). Keep it as narrow as possible; a directory applies with all subdirectories. Only effective with the module "REST API hardening" enabled.</description>
         </element>
     </elements>
 </config>

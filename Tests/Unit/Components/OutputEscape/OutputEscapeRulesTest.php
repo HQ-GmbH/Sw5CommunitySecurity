@@ -96,6 +96,15 @@ final class OutputEscapeRulesTest extends TestCase
         static::assertSame($code, OutputEscapeRules::apply($code, '/frontend/listing/filter/facet-rating.tpl'));
     }
 
+    public function testManufacturerSliderOnly(): void
+    {
+        $value = \sprintf(self::VALUE, 'supplier', "['name']");
+        $code = '<?php echo ' . $value . ';?>';
+
+        static::assertSame($code, OutputEscapeRules::apply($code, '/themes/Frontend/Bare/frontend/index/index.tpl'));
+        static::assertSame('<?php echo ' . self::encoded($value) . ';?>', OutputEscapeRules::apply($code, '/themes/Frontend/Bare/widgets/emotion/components/component_manufacturer_slider.tpl'));
+    }
+
     public function testFormValuesAreEncoded(): void
     {
         foreach ([['form_data', "['birthday']"], ['form_data', "['profile']['birthday']['year']"], ['extraData', "['sessionKey']"]] as [$variable, $index]) {

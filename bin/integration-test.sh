@@ -1309,6 +1309,142 @@ if ! grep -qF "'=sw5cs-guard-fixture()" "${backend_response}"; then
     exit 1
 fi
 echo "  ok: formula in the CSV export is marked as text"
+
+echo "== 5p. Sources of files in the REST API, backend access, form fields, import of shopping worlds"
+admin_key="$(php "${script_dir}/../Tests/Integration/api-key.php" "${shopware_root}" "${SW_ADMIN_USER}" set)"
+
+# expect_media <status> <address> <label>: a medium is created from the address and removed again
+expect_media() {
+    local body id
+    body="$(php -r 'echo json_encode(["album" => -10, "description" => "sw5cs integration", "name" => "sw5cs-integration", "file" => $argv[1]]);' "$2")"
+    expect_api "$3" "$1" "${SW_ADMIN_USER}" "${admin_key}" media -H 'Content-Type: application/json' -X POST --data "${body}"
+    if [[ "$1" == "201" ]]; then
+        id="$(php -r 'echo (int) (json_decode(file_get_contents($argv[1]), true)["data"]["id"] ?? 0);' "${backend_response}")"
+        expect_api "test medium is removed" 200 "${SW_ADMIN_USER}" "${admin_key}" "media/${id}" -X DELETE
+    fi
+}
+readonly GIF='R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+mkdir "${upload_dir}/import"
+php -r 'file_put_contents($argv[1], base64_decode($argv[2]));' "${upload_dir}/import/sw5cs.gif" "${GIF}"
+expect_media 201 "data:image/gif;base64,${GIF}" "REST API: embedded image is accepted"
+expect_media 400 "${upload_dir}/import/sw5cs.gif" "REST API: file of the server is rejected"
+expect_media 400 "file://${upload_dir}/import/sw5cs.gif" "REST API: file address is rejected"
+expect_media 400 "http://127.0.0.1:1/sw5cs.gif" "REST API: internal address is rejected"
+expect_media 400 "ftp://127.0.0.1/sw5cs.gif" "REST API: FTP is rejected"
+expect_api "REST API: download file with a blocked extension is rejected" 400 "${SW_ADMIN_USER}" "${admin_key}" articles \
+    -H 'Content-Type: application/json' -X POST --data '{"name":"sw5cs","mainDetail":{"number":"sw5cs-esd","esd":{"file":"https://example.com/sw5cs.phar"}}}'
+if ! grep -q 'type of the download file' "${backend_response}"; then
+    echo "FAIL: the download file was not the reason: $(head -c 300 "${backend_response}")" >&2
+    exit 1
+fi
+
+# storefront form: label and entries of a selection field
+curl -sS --max-time 60 -o "${backend_response}" "${base_url}/forms/index/sFid/${fixture_form}"
+if grep -qE '<(i|b)>sw5cs-(label|value)' "${backend_response}" || ! grep -q '&lt;i&gt;sw5cs-label&lt;/i&gt;' "${backend_response}" \
+    || ! grep -q '<option>&lt;b&gt;sw5cs-value&lt;/b&gt;</option>' "${backend_response}"; then
+    echo "FAIL: selection field of a form is not output as text" >&2
+    exit 1
+fi
+echo "  ok: selection field of a form is output as text"
+
+# expect_marker <yes|no> <marker> <label>
+expect_marker() {
+    local found="no"
+    if grep -q -- "$2" "${backend_response}"; then
+        found="yes"
+    fi
+    if [[ "${found}" != "$1" ]]; then
+        echo "FAIL: $3: $(head -c 400 "${backend_response}")" >&2
+        exit 1
+    fi
+    echo "  ok: $3"
+}
+backend_post Shipping/getShippingCosts --data "dispatchID=${fixture_dispatch}"
+expect_marker yes sw5cs-sql-marker "administrators see own SQL conditions of shipping costs"
+backend_post Mail/getMails --data "id=${fixture_mail}"
+expect_marker yes sw5cs-customer-marker "administrators see the variables of the last mail"
+
+# A plain link must not create a document, the preview stays possible.
+document_status() {
+    curl -sS --max-time 60 -c "${cookie_jar}" -b "${cookie_jar}" -o "${backend_response}" -w '%{http_code}' "$@"
+}
+status="$(document_status "${base_url}/backend/Order/createDocument?orderId=0&documentType=1")"
+if [[ "${status}" == "200" ]] || grep -q '"success":true' "${backend_response}"; then
+    echo "FAIL: document request without token was accepted (HTTP ${status})" >&2
+    exit 1
+fi
+echo "  ok: document request without token is rejected (HTTP ${status})"
+document_status "${base_url}/backend/Order/createDocument?orderId=0&documentType=1&preview=1" > /dev/null
+expect_backend_success "document preview works without token"
+backend_post Order/createDocument --data 'orderId=0&documentType=1'
+expect_backend_success "document request with token is accepted"
+
+backend_post Log/getLogFileList
+log_file="$(php -r 'echo json_decode(file_get_contents($argv[1]), true)["data"][0]["name"] ?? "";' "${backend_response}")"
+fetch_with_login() {
+    curl -sS --max-time 60 -b "${cookie_jar}" -o "${backend_response}" -D "${raw_headers_file}" "$1"
+    tr -d '\r' < "${raw_headers_file}" | awk -F': ' 'NF >= 2 { printf "%s: %s\n", tolower($1), substr($0, length($1) + 3) }' > "${headers_file}"
+}
+fetch_with_login "${base_url}/backend/Log/downloadLogFile?logFile=${log_file}"
+expect_header content-type "application/octet-stream"
+expect_header cache-control "private, no-store"
+if [[ "$(grep -c '^cache-control: ' "${headers_file}")" != "1" ]]; then
+    echo "FAIL: cache-control is sent more than once" >&2
+    exit 1
+fi
+
+fetch_with_login "${base_url}/backend/Systeminfo/info"
+expect_marker yes 'PHP Version' "PHP info is shown"
+expect_marker no 'Environment</h2>\|PHP Variables</h2>' "PHP info contains no environment and no request values"
+
+php -r '
+    foreach ([["large", 5001], ["small", 2]] as [$name, $files]) {
+        $zip = new ZipArchive();
+        $zip->open($argv[1] . "/sw5cs-" . $name . ".zip", ZipArchive::CREATE);
+        for ($i = 0; $i < $files; ++$i) {
+            $zip->addFromString("images/" . $i . ".txt", "");
+        }
+        $zip->close();
+    }
+' "${upload_dir}"
+backend_post Emotion/upload -F "emotionfile=@${upload_dir}/sw5cs-large.zip;type=application/zip"
+expect_guard_rejection "shopping world import with too many files is rejected"
+backend_post Emotion/upload -F "emotionfile=@${upload_dir}/sw5cs-small.zip;type=application/zip"
+expect_backend_success "small shopping world archive is accepted"
+uploaded="$(php -r 'echo basename(json_decode(file_get_contents($argv[1]), true)["filePath"] ?? "");' "${backend_response}")"
+if [[ -n "${uploaded}" ]]; then
+    backend_post Emotion/afterImport --data "filePath=${uploaded}"
+fi
+
+SW_ADMIN_USER="${fixture_reader}" SW_ADMIN_PASSWORD="${fixture_reader_password}" backend_login
+backend_post Shipping/getShippingCosts --data "dispatchID=${fixture_dispatch}"
+expect_backend_success "role with read rights sees shipping costs"
+expect_marker no sw5cs-sql-marker "role without sql_rule does not see SQL conditions"
+backend_post Mail/getMails --data "id=${fixture_mail}"
+expect_backend_success "role with read rights sees mail templates"
+expect_marker no sw5cs-customer-marker "role without customer rights does not see the data of the last mail"
+expect_marker yes 'sUser.firstname' "names of the variables are still shown"
+backend_post Mail/verifySmarty --data-urlencode "id=${fixture_mail}" --data-urlencode 'value={$sUser.firstname}'
+expect_marker yes '\[firstname\]' "preview of a mail template uses example values"
+backend_post Mail/getMailVariables --data-urlencode "mailId=${fixture_mail}" --data-urlencode 'prefix=' --data-urlencode 'smartyCode='
+expect_marker no sw5cs-customer-marker "suggested variables contain no customer data"
+backend_post Search/search --data-urlencode 'entity=Shopware\Models\Mail\Mail' --data-urlencode "id=${fixture_mail}"
+expect_marker no sw5cs-customer-marker "entity search returns no customer data of mail templates"
+backend_post Search/search --data-urlencode 'entity=Shopware\Models\Dispatch\Dispatch' --data-urlencode "id=${fixture_dispatch}"
+expect_marker no sw5cs-sql-marker "entity search returns no SQL conditions"
+if [[ "$(php "${fixture}" "${shopware_root}" mail)" != "1" ]]; then
+    echo "FAIL: the stored variables of the mail template were changed" >&2
+    exit 1
+fi
+echo "  ok: stored variables of the mail template are unchanged"
+
+set_config apiMediaSources "${upload_dir}/import"
+apply_changes
+expect_media 201 "${upload_dir}/import/sw5cs.gif" "REST API: file of an allowed directory is accepted"
+expect_media 400 "${upload_dir}/import/../sw5cs-small.zip" "REST API: path outside of the allowed directory is rejected"
+set_config apiMediaSources ""
+apply_changes
+php "${script_dir}/../Tests/Integration/api-key.php" "${shopware_root}" "${SW_ADMIN_USER}" remove > /dev/null
 php "${fixture}" "${shopware_root}" remove
 
 echo "== 6. Template guard (Doctrine fallback)"

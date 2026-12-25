@@ -74,6 +74,7 @@ final class OutputEscapeRules
             'value' => '',
         ],
         'frontend/address/' => ['key' => '', 'val' => ''],
+        'component_manufacturer_slider' => ['supplier' => '\[\'name\'\]'],
     ];
 
     /**

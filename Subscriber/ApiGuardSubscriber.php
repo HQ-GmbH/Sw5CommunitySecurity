@@ -30,8 +30,10 @@ use Shopware_Controllers_Api_Rest;
 use Sw5CommunitySecurity\Components\ApiGuard\ApiAnswer;
 use Sw5CommunitySecurity\Components\ApiGuard\ApiPrivileges;
 use Sw5CommunitySecurity\Components\ApiGuard\ApiUserName;
+use Sw5CommunitySecurity\Components\ApiGuard\DownloadFileNames;
 use Sw5CommunitySecurity\Components\Compat\ActionEvent;
 use Sw5CommunitySecurity\Components\Config\DefaultShopConfigSource;
+use Sw5CommunitySecurity\Components\UploadGuard\UploadInspector;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Throwable;
 use Zend_Acl_Role_Interface;
@@ -44,7 +46,8 @@ use Zend_Db_Exception;
  *   request (Plugins/Default/Core/RestApi/Bootstrap.php): the loaded account
  *   must be the one that logged in.
  * - Enlight_Controller_Action_PreDispatch_Api: requires the backend rights of
- *   ApiPrivileges and refuses filters and sortings by login data.
+ *   ApiPrivileges, refuses filters and sortings by login data and download
+ *   files with a name that is not allowed for uploads.
  * - Enlight_Controller_Action_PostDispatch_Api: removes login data of
  *   customers and stack traces from the answer.
  * - Enlight_Controller_Action_Api_Error_error: internal errors are answered
@@ -74,12 +77,18 @@ final class ApiGuardSubscriber implements SubscriberInterface
     /**
      * @readonly
      */
+    private UploadInspector $uploadInspector;
+
+    /**
+     * @readonly
+     */
     private LoggerInterface $logger;
 
-    public function __construct(DefaultShopConfigSource $config, ContainerInterface $container, LoggerInterface $logger)
+    public function __construct(DefaultShopConfigSource $config, ContainerInterface $container, UploadInspector $uploadInspector, LoggerInterface $logger)
     {
         $this->config = $config;
         $this->container = $container;
+        $this->uploadInspector = $uploadInspector;
         $this->logger = $logger;
     }
 
@@ -139,6 +148,12 @@ final class ApiGuardSubscriber implements SubscriberInterface
         }
 
         $this->checkPrivileges($request, $controller);
+
+        if (DownloadFileNames::containsBlocked($request->getParams(), $this->uploadInspector)) {
+            $this->logger->warning('REST API request with a download file that is not allowed was rejected.', ['controller' => $controller]);
+
+            throw new CustomValidationException('The type of the download file is not allowed.');
+        }
     }
 
     public function onPostDispatch(Enlight_Controller_ActionEventArgs $args): void

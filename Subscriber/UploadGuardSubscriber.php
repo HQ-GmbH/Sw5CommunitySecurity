@@ -24,6 +24,7 @@ use Shopware\Models\Media\Media;
 use Sw5CommunitySecurity\Components\Compat\ActionEvent;
 use Sw5CommunitySecurity\Components\Config\PluginConfigProvider;
 use Sw5CommunitySecurity\Components\Messages\MessageFormatter;
+use Sw5CommunitySecurity\Components\UploadGuard\ArchiveLimits;
 use Sw5CommunitySecurity\Components\UploadGuard\UnsafeUploadException;
 use Sw5CommunitySecurity\Components\UploadGuard\UploadInspector;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -35,6 +36,8 @@ use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
  * - Known backend uploads (media manager, ESD files, snippet import,
  *   shopping world import) are rejected with a message before Shopware
  *   stores the file.
+ * - Shopping world imports are rejected if the archive contains too many
+ *   files or too much data (ArchiveLimits).
  * - Any other request (frontend, widgets, backend, API) has offending files
  *   removed before the action runs; the plugin installer is excluded, since
  *   installing a plugin executes its code by design.
@@ -105,7 +108,8 @@ final class UploadGuardSubscriber implements SubscriberInterface
             'Enlight_Controller_Action_Backend_MediaManager_upload' => 'onKnownUpload',
             'Enlight_Controller_Action_Backend_Article_uploadEsdFile' => 'onKnownUpload',
             'Enlight_Controller_Action_Backend_Snippet_importSnippet' => 'onKnownUpload',
-            'Enlight_Controller_Action_Backend_Emotion_upload' => 'onKnownUpload',
+            'Enlight_Controller_Action_Backend_Emotion_upload' => 'onEmotionUpload',
+            'Enlight_Controller_Action_Backend_Emotion_import' => 'onEmotionImport',
             'Enlight_Controller_Action_PreDispatch' => 'onPreDispatch',
             'Shopware_Controllers_Backend_Article_UploadEsdFile_Filter_EsdFileUploadBlacklist' => 'onFilterEsdBlacklist',
             Media::class . '::prePersist' => 'onMediaPersist',
@@ -135,6 +139,29 @@ final class UploadGuardSubscriber implements SubscriberInterface
         }
 
         return true;
+    }
+
+    public function onEmotionUpload(Enlight_Event_EventArgs $args): ?bool
+    {
+        if ($this->onKnownUpload($args) === true) {
+            return true;
+        }
+
+        $file = $_FILES['emotionfile'] ?? null;
+        $path = \is_array($file) ? ($file['tmp_name'] ?? null) : null;
+
+        return \is_string($path) && $path !== '' && is_uploaded_file($path) ? $this->checkArchive($args, $path) : null;
+    }
+
+    /**
+     * The file was uploaded before; same path as in Emotion::importAction().
+     */
+    public function onEmotionImport(Enlight_Event_EventArgs $args): ?bool
+    {
+        $request = ActionEvent::request($args);
+        $name = $request !== null ? $request->get('filePath') : null;
+
+        return \is_string($name) && $name !== '' ? $this->checkArchive($args, sys_get_temp_dir() . \DIRECTORY_SEPARATOR . basename($name)) : null;
     }
 
     /**
@@ -246,6 +273,29 @@ final class UploadGuardSubscriber implements SubscriberInterface
         }
 
         $this->onMediaPersist($args);
+    }
+
+    private function checkArchive(Enlight_Event_EventArgs $args, string $path): ?bool
+    {
+        if (!$this->isEnabled() || !ArchiveLimits::isExceeded($path)) {
+            return null;
+        }
+
+        $this->logger->warning('Upload guard rejected a shopping world import: too many files or too much data.');
+
+        $controller = ActionEvent::controller($args);
+        // Shopware 5.6 declares View() as nullable.
+        $view = $controller !== null ? $controller->View() : null;
+        if ($view !== null) {
+            $view->assign(['success' => false, 'message' => $this->formatter->format(
+                'archive_too_large',
+                'Community Security Guard: Das Archiv enthält mehr als [files] Dateien oder entpackt mehr als [size] MB'
+                . ' / The archive contains more than [files] files or more than [size] MB of unpacked data.',
+                ['files' => (string) ArchiveLimits::MAX_FILES, 'size' => (string) intdiv(ArchiveLimits::MAX_BYTES, 1048576)],
+            )]);
+        }
+
+        return true;
     }
 
     /**

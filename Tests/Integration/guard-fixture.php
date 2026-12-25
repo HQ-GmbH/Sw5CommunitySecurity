@@ -12,32 +12,36 @@ declare(strict_types=1);
  */
 
 /*
- * Records for the checks of the modules "REST API hardening" and "Links and
- * codes": a backend role without rights with a user, two confirmation codes,
- * a newsletter and shopping worlds.
+ * Records for the checks of the modules "REST API hardening", "Backend access"
+ * and "Links and codes": a backend role without rights and one that may only
+ * read mail templates and shipping costs, each with a user, two confirmation
+ * codes, a newsletter, shopping worlds, a mail template, shipping costs and a form.
  *
  *  - "add": writes them and prints them as shell variables.
  *  - "remove": removes exactly these records again.
  *  - "code <hash>": prints 1 if the confirmation code is still stored, else 0.
+ *  - "mail": prints 1 if the stored variables of the mail template are unchanged, else 0.
  *  - "address": prints how often the newsletter address of the fixture is stored.
  *  - "sign <address> <newsletter>": prints the signed value of a newsletter link.
  *
  * Uses DBAL methods available in Shopware 5.6 (DBAL 2.6) and 5.7 (DBAL 2.13).
  *
- * Usage: php Tests/Integration/guard-fixture.php <shopware-root> add|remove|address|code <hash>|sign <address> <newsletter>
+ * Usage: php Tests/Integration/guard-fixture.php <shopware-root> add|remove|address|mail|code <hash>|sign <address> <newsletter>
  */
 
 use Sw5CommunitySecurity\Components\LinkGuard\NewsletterLinks;
 use Sw5CommunitySecurity\Components\Secret\InstallationSecret;
 
 const FIXTURE_NAME = 'sw5cs-guard-fixture';
+const FIXTURE_READER = 'sw5cs-guard-reader';
 const FIXTURE_ADDRESS = 'sw5cs-guard-fixture@example.org';
 const FIXTURE_CODES = ['sw5cs-fixture-password' => 'swPassword', 'sw5cs-fixture-newsletter' => 'swNewsletter'];
+const FIXTURE_CONTEXT = ['sUser' => ['firstname' => 'sw5cs-customer-marker', 'email' => 'sw5cs-customer-marker@example.org']];
 
 $mode = $argv[2] ?? '';
-$arguments = ['add' => 3, 'remove' => 3, 'address' => 3, 'code' => 4, 'sign' => 5];
+$arguments = ['add' => 3, 'remove' => 3, 'address' => 3, 'mail' => 3, 'code' => 4, 'sign' => 5];
 if (!isset($arguments[$mode]) || $argc !== $arguments[$mode] || !is_file($argv[1] . '/autoload.php')) {
-    fwrite(STDERR, "Usage: php guard-fixture.php <shopware-root> add|remove|address|code <hash>|sign <address> <newsletter>\n");
+    fwrite(STDERR, "Usage: php guard-fixture.php <shopware-root> add|remove|address|mail|code <hash>|sign <address> <newsletter>\n");
     exit(2);
 }
 
@@ -59,6 +63,12 @@ if ($mode === 'address') {
     exit(0);
 }
 
+if ($mode === 'mail') {
+    $context = $connection->fetchColumn('SELECT context FROM s_core_config_mails WHERE name = ?', [FIXTURE_NAME]);
+    echo (int) ($context === serialize(FIXTURE_CONTEXT)), \PHP_EOL;
+    exit(0);
+}
+
 if ($mode === 'sign') {
     // The secret is created by the plugin; the service is private, so it is read like the plugin does.
     $secret = hash_hmac('sha256', 'newsletter-link', (string) $connection->fetchColumn('SELECT secret FROM ' . InstallationSecret::TABLE . ' WHERE id = 1'));
@@ -66,8 +76,15 @@ if ($mode === 'sign') {
     exit(0);
 }
 
-$connection->executeUpdate('DELETE FROM s_core_auth WHERE username = ?', [FIXTURE_NAME]);
-$connection->executeUpdate('DELETE FROM s_core_auth_roles WHERE name = ?', [FIXTURE_NAME]);
+$connection->executeUpdate('DELETE FROM s_core_acl_roles WHERE roleID IN (SELECT id FROM s_core_auth_roles WHERE name = ?)', [FIXTURE_READER]);
+foreach ([FIXTURE_NAME, FIXTURE_READER] as $name) {
+    $connection->executeUpdate('DELETE FROM s_core_auth WHERE username = ?', [$name]);
+    $connection->executeUpdate('DELETE FROM s_core_auth_roles WHERE name = ?', [$name]);
+}
+$connection->executeUpdate('DELETE FROM s_core_config_mails WHERE name = ?', [FIXTURE_NAME]);
+$connection->executeUpdate('DELETE FROM s_premium_dispatch WHERE name = ?', [FIXTURE_NAME]);
+$connection->executeUpdate('DELETE FROM s_cms_support_fields WHERE supportID IN (SELECT id FROM s_cms_support WHERE name = ?)', [FIXTURE_NAME]);
+$connection->executeUpdate('DELETE FROM s_cms_support WHERE name = ?', [FIXTURE_NAME]);
 $connection->executeUpdate('DELETE FROM s_campaigns_mailings WHERE subject = ?', [FIXTURE_NAME]);
 $connection->executeUpdate('DELETE FROM s_emotion WHERE name = ?', [FIXTURE_NAME]);
 $connection->executeUpdate('DELETE FROM s_campaigns_mailaddresses WHERE email = ?', [FIXTURE_ADDRESS]);
@@ -90,6 +107,38 @@ $connection->insert('s_core_auth', [
     'roleID' => $roleId, 'username' => FIXTURE_NAME, 'password' => password_hash(bin2hex(random_bytes(16)), \PASSWORD_BCRYPT), 'encoder' => 'bcrypt',
     'apiKey' => $apiKey, 'localeID' => 1, 'name' => FIXTURE_NAME, 'email' => 'fixture@example.org', 'active' => 1,
 ]);
+
+$connection->insert('s_core_auth_roles', ['name' => FIXTURE_READER, 'description' => '', 'source' => 'custom', 'enabled' => 1, 'admin' => 0]);
+$readerRoleId = $connection->lastInsertId();
+$connection->executeUpdate(
+    "INSERT INTO s_core_acl_roles (roleID, resourceID, privilegeID)
+     SELECT ?, resource.id, privilege.id FROM s_core_acl_resources resource
+     INNER JOIN s_core_acl_privileges privilege ON privilege.resourceID = resource.id AND privilege.name = 'read'
+     WHERE resource.name IN ('mail', 'shipping')",
+    [$readerRoleId],
+);
+$readerPassword = bin2hex(random_bytes(16));
+$connection->insert('s_core_auth', [
+    'roleID' => $readerRoleId, 'username' => FIXTURE_READER, 'password' => password_hash($readerPassword, \PASSWORD_BCRYPT), 'encoder' => 'bcrypt',
+    'localeID' => 1, 'name' => FIXTURE_READER, 'email' => 'reader@example.org', 'active' => 1,
+    // Shopware 5.6 refuses a login without this date.
+    'lockeduntil' => '2020-01-01 00:00:00',
+]);
+
+$connection->insert('s_core_config_mails', [
+    'name' => FIXTURE_NAME, 'frommail' => '', 'fromname' => '', 'subject' => FIXTURE_NAME, 'content' => 'x', 'contentHTML' => '',
+    'ishtml' => 0, 'attachment' => '', 'mailtype' => 1, 'context' => serialize(FIXTURE_CONTEXT), 'dirty' => 0,
+]);
+$mailId = $connection->lastInsertId();
+$connection->insert('s_premium_dispatch', ['name' => FIXTURE_NAME, 'description' => '', 'comment' => '', 'active' => 0, 'position' => 99, 'bind_sql' => '1 = 0 /* sw5cs-sql-marker */']);
+$dispatchId = $connection->lastInsertId();
+$connection->insert('s_cms_support', ['active' => 1, 'name' => FIXTURE_NAME, 'text' => '', 'email' => 'fixture@example.org', 'email_template' => '', 'email_subject' => '', 'text2' => '', 'ticket_typeID' => 0]);
+$formId = $connection->lastInsertId();
+$connection->insert('s_cms_support_fields', [
+    'error_msg' => '', 'name' => 'choice', 'typ' => 'select', 'required' => 1, 'supportID' => $formId, 'label' => '<i>sw5cs-label</i>',
+    'class' => 'normal', 'value' => 'One;<b>sw5cs-value</b>', 'added' => $now, 'position' => 1, 'ticket_task' => '',
+]);
+
 foreach (FIXTURE_CODES as $hash => $type) {
     $connection->insert('s_core_optin', ['type' => $type, 'datum' => $now, 'hash' => $hash, 'data' => serialize([])]);
 }
@@ -113,4 +162,5 @@ foreach (['off' => 0, 'on' => 1] as $name => $active) {
     $emotions[$name] = $connection->lastInsertId();
 }
 
-echo "fixture_user='" . FIXTURE_NAME . "'\nfixture_key='{$apiKey}'\nfixture_mailing='{$mailingId}'\nfixture_address='" . FIXTURE_ADDRESS . "'\nfixture_emotion_off='{$emotions['off']}'\nfixture_emotion_on='{$emotions['on']}'\n";
+echo "fixture_user='" . FIXTURE_NAME . "'\nfixture_key='{$apiKey}'\nfixture_mailing='{$mailingId}'\nfixture_address='" . FIXTURE_ADDRESS . "'\nfixture_emotion_off='{$emotions['off']}'\nfixture_emotion_on='{$emotions['on']}'\n"
+    . "fixture_reader='" . FIXTURE_READER . "'\nfixture_reader_password='{$readerPassword}'\nfixture_mail='{$mailId}'\nfixture_dispatch='{$dispatchId}'\nfixture_form='{$formId}'\n";
