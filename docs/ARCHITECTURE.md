@@ -39,7 +39,13 @@ Components/
   RequestGuard/    RequestInspector                        Smarty-Konstrukte in Shop-Anfragen (Regeln des Template-Guards)
   ContentGuard/    HtmlInspector, ContentGuard,            Prüfregeln für Editor-Inhalte (HTML),
                    StoredContentScanner                    Scan
-  UploadGuard/     UploadInspector                         Prüfregeln für Uploads
+  UploadGuard/     UploadInspector, SvgInspector           Prüfregeln für Uploads und SVG-Bilder
+  ApiGuard/        ApiPrivileges, ApiAnswer, ApiUserName   Rechte und Antworten der REST-API
+  LinkGuard/       ConfirmationPurpose, NewsletterLinks,   Bestätigungscodes, Newsletter-Links,
+                   EmotionVisibility                       Sichtbarkeit von Einkaufswelten
+  OutputEscape/    OutputEscapeRules, MailAddressText      Regeln für den Smarty-Postfilter, Adressen der Bestellmail
+  CsvGuard/        CsvFormulaGuard                         Formeln in CSV-Exporten
+  Secret/          InstallationSecret                      Geheimwert des Shops (eigene Tabelle)
   JavaScriptEscape/ JavaScriptEscapeHardening,             Ersetzungsliste aus Smarty 3.1.48,
                    CompiledTemplateFilter                  Smarty-Postfilter
   SecurityCheck/   SecurityCheck, Environment,             Bewertung (ohne Shopware-Abhängigkeit),
@@ -62,6 +68,11 @@ Subscriber/
   ContentGuardDoctrineSubscriber  Modul „Inhaltsprüfung“: Doctrine (alle Entities, auch Freitextfelder)
   RequestGuardSubscriber          Modul „Request-Härtung“: Shop-Anfragen bereinigen
   UploadGuardSubscriber           Modul „Upload-Härtung“
+  ApiGuardSubscriber              Modul „REST-API-Härtung“
+  LinkGuardSubscriber             Modul „Links und Codes“: Bestätigungscodes, Newsletter, Einkaufswelten
+  RandomCodeSubscriber            Modul „Links und Codes“: Gutscheincodes, Namen von Belegdateien
+  CsvGuardSubscriber              Modul „CSV-Exporte“
+  OrderMailSubscriber             Modul „Textausgabe“: Adressen in der Bestellmail
   ConfigCacheSubscriber           Cache-Leerung beim Speichern der Einstellungen
   ProtectionFileSubscriber        Schutzdateien beim Leeren des HTTP-Caches wiederherstellen
   CustomerSessionSubscriber       Modul „Kunden-Sessions“
@@ -126,6 +137,14 @@ Shopware 5.7 liefert Smarty 3.1.12 mit, für das mehrere Sicherheitslücken beka
   - `Enlight_Controller_Action_PostDispatch` an Position 1000 (HttpCache entscheidet an 399, ViewRenderer an 400): Ist die Antwort danach `public` und zeigt sie laut `PersonalResponse` Persönliches oder individuelle Preise, setzt das Modul `private, no-cache` und entfernt `x-shopware-allow-nocache` und `x-shopware-cache-id`.
   - Steuern: Verglichen werden die Steuerregeln des Gastes mit denen eines Gastes ohne gewähltes Land (`ContextService::createShopContext()`), weil Shopware jedem Gast, der den Warenkorb öffnet, ein Land in die Sitzung setzt. Schlägt der Vergleich fehl, wird nicht gespeichert.
 - **Verträglichkeit:** Ohne HttpCache-Plugin ist keine Antwort `public`, das Modul ändert nichts. Beim Aktivieren und Aktualisieren wird der HTTP-Cache geleert (`CACHES_TO_CLEAR`). Plugins, die nach Position 1000 Persönliches zuweisen oder eigene Variablen nutzen, erkennt das Modul nicht.
+
+### 3.2d REST-API, Links und Codes, Textausgabe, CSV-Exporte (ab 0.4.14)
+
+- **REST-API (`apiGuardEnabled`):** `ApiGuardSubscriber` prüft in `Enlight_Controller_Action_PreDispatch_Api` die Rechte aus `ApiPrivileges`, wie Shopware nur für Konten mit Rolle und nur, wenn die ACL-Ressource existiert. Lesen von Ländern, Shops, Kundengruppen, Herstellern, Medien und Eigenschaften bleibt frei, weil Schnittstellen diese Daten brauchen. In `PostDispatch_Api` entfernt `ApiAnswer` Anmeldedaten von Kunden und schreibt die Antwort nur dann neu.
+- **Links und Codes (`linkGuardEnabled`):** `InstallationSecret` erzeugt beim ersten Bedarf einen Zufallswert in `s_plugin_sw5cs_secret`; jeder Zweck bekommt einen eigenen abgeleiteten Wert. Ausgehende Newsletter erhalten unterschriebene Links über Hooks auf `trackFilter()` und `altFilter()`. `createHash()` lässt sich nicht per Hook ändern, weil die Methode keine Parameter deklariert und ein Hook sie verlieren würde.
+- **Textausgabe (`outputEscapeEnabled`):** Der Postfilter `CompiledTemplateFilter` wendet `OutputEscapeRules` auf den kompilierten Code an, damit auch angepasste Vorlagen erfasst sind. Vorhandene Entities werden nicht doppelt maskiert. Regeln mit allgemeinen Variablennamen gelten nur für die Vorlagen, in denen sie gebraucht werden; Namen, die im Inhalt HTML enthalten dürfen, werden nur in `title` und `aria-label` maskiert. Reine Text-Templates (E-Mails) sind ausgenommen; in der Bestellmail entfernt `OrderMailSubscriber` Markup aus den Adressen (`Shopware_Modules_Order_SendMail_FilterContext`).
+- **CSV-Exporte (`csvGuardEnabled`):** Replace-Hooks auf die drei Exportmethoden sammeln die Ausgabe und kennzeichnen Formeln; Zahlen bleiben unverändert.
+- **Grenzen:** Positionsnamen auf Belegen und Artikelnamen im Shop werden nicht maskiert, weil Erweiterungen dort HTML ausgeben; hier prüft die Inhaltsprüfung beim Speichern. Änderungen an JavaScript-Dateien des Themes sind mit einem Plugin nicht möglich.
 
 ### 3.2a Inhaltsprüfung
 
