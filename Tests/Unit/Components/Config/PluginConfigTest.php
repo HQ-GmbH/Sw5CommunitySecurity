@@ -73,17 +73,19 @@ final class PluginConfigTest extends TestCase
 
     public function testNewModulesAreOnByDefault(): void
     {
-        $off = PluginConfig::fromArray(['apiGuardEnabled' => false, 'linkGuardEnabled' => '0', 'outputEscapeEnabled' => false, 'csvGuardEnabled' => '0']);
+        $off = PluginConfig::fromArray(['apiGuardEnabled' => false, 'linkGuardEnabled' => '0', 'outputEscapeEnabled' => false, 'csvGuardEnabled' => '0', 'formGuardEnabled' => false]);
         static::assertFalse($off->apiGuardEnabled);
         static::assertFalse($off->linkGuardEnabled);
         static::assertFalse($off->outputEscapeEnabled);
         static::assertFalse($off->csvGuardEnabled);
+        static::assertFalse($off->formGuardEnabled);
 
-        $invalid = PluginConfig::fromArray(['apiGuardEnabled' => 'garbage', 'linkGuardEnabled' => 'garbage', 'outputEscapeEnabled' => 'garbage', 'csvGuardEnabled' => 'garbage']);
+        $invalid = PluginConfig::fromArray(['apiGuardEnabled' => 'garbage', 'linkGuardEnabled' => 'garbage', 'outputEscapeEnabled' => 'garbage', 'csvGuardEnabled' => 'garbage', 'formGuardEnabled' => 'garbage']);
         static::assertTrue($invalid->apiGuardEnabled);
         static::assertTrue($invalid->linkGuardEnabled);
         static::assertTrue($invalid->outputEscapeEnabled);
         static::assertTrue($invalid->csvGuardEnabled);
+        static::assertTrue($invalid->formGuardEnabled);
     }
 
     public function testStorefrontPostOnlyIsOptIn(): void

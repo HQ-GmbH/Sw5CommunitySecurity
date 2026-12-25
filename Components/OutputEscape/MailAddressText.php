@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Sw5CommunitySecurity\Components\OutputEscape;
 
 /**
- * Addresses in the order mail contain plain text. The same values are used for
+ * Names and addresses in mails contain plain text. The same values are used for
  * the text and the HTML part, so markup is removed instead of encoded.
  *
  * Deliberately free of Shopware dependencies to keep it unit-testable.
@@ -24,13 +24,59 @@ final class MailAddressText
     private const ADDRESSES = ['billingaddress', 'shippingaddress'];
 
     /**
+     * Customer data in the mails about status, documents and passwords.
+     */
+    private const CUSTOMERS = ['sUser', 'user'];
+
+    /**
+     * Mails that receive the data of the registration form as single variables.
+     */
+    private const REGISTRATION_MAILS = ['sREGISTERCONFIRMATION', 'sOPTINREGISTER', 'sOPTINREGISTERACCOUNTLESS'];
+
+    private const REGISTRATION_FIELDS = [
+        'sMAIL', 'email', 'title', 'firstname', 'lastname', 'company', 'department', 'street', 'zipcode', 'city', 'phone', 'vatId', 'ustid',
+        'additionalAddressLine1', 'additionalAddressLine2', 'additional_address_line1', 'additional_address_line2',
+    ];
+
+    /**
      * @param array<mixed> $context variables of the mail template
      *
      * @return array<mixed>
      */
     public static function clean(array $context): array
     {
-        foreach (self::ADDRESSES as $name) {
+        return self::cleanLists($context, self::ADDRESSES);
+    }
+
+    /**
+     * @param array<mixed> $context  variables of the mail template
+     * @param string       $mailName name of the mail template
+     *
+     * @return array<mixed>
+     */
+    public static function cleanCustomer(array $context, string $mailName): array
+    {
+        $context = self::cleanLists($context, self::CUSTOMERS);
+        if (\in_array($mailName, self::REGISTRATION_MAILS, true)) {
+            foreach (self::REGISTRATION_FIELDS as $field) {
+                if (\is_string($context[$field] ?? null)) {
+                    $context[$field] = strip_tags($context[$field]);
+                }
+            }
+        }
+
+        return $context;
+    }
+
+    /**
+     * @param array<mixed> $context
+     * @param list<string> $names
+     *
+     * @return array<mixed>
+     */
+    private static function cleanLists(array $context, array $names): array
+    {
+        foreach ($names as $name) {
             if (\is_array($context[$name] ?? null)) {
                 $context[$name] = self::withoutTags($context[$name]);
             }

@@ -37,4 +37,15 @@ final class MailAddressTextTest extends TestCase
     {
         static::assertSame(['billingaddress' => null], MailAddressText::clean(['billingaddress' => null]));
     }
+
+    public function testCustomerDataInOtherMails(): void
+    {
+        $context = ['sUser' => ['billing_firstname' => '<b>Eva</b>'], 'firstname' => 'Eva <b>M.</b>', 'title' => 'A & B', 'sShop' => '<b>Shop</b>'];
+
+        static::assertSame(['sUser' => ['billing_firstname' => 'Eva']] + $context, MailAddressText::cleanCustomer($context, 'sORDERSTATEMAIL1'));
+        static::assertSame(
+            ['sUser' => ['billing_firstname' => 'Eva'], 'firstname' => 'Eva M.', 'title' => 'A & B', 'sShop' => '<b>Shop</b>'],
+            MailAddressText::cleanCustomer($context, 'sREGISTERCONFIRMATION'),
+        );
+    }
 }

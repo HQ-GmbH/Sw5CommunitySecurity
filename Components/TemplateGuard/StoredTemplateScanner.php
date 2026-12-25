@@ -100,7 +100,7 @@ final class StoredTemplateScanner
             $source = $this->label($sourceKey);
             foreach ($this->connection->fetchAll($sql) as $row) {
                 $fields = array_intersect_key($row, array_flip($templateColumns));
-                $this->add($results, $source, $this->record($row, $recordColumns), $fields, $strict);
+                $this->add($results, $source, $this->record($row, $recordColumns), $fields, $strict, $sourceKey === 'scan_source_snippet');
             }
         }
 
@@ -188,9 +188,10 @@ final class StoredTemplateScanner
      * @param list<array{source: string, record: string, field: string, rules: list<string>}> $results
      * @param array<array-key, mixed>                                                         $fields
      */
-    private function add(array &$results, string $source, string $record, array $fields, bool $strict): void
+    private function add(array &$results, string $source, string $record, array $fields, bool $strict, bool $isSnippet = false): void
     {
-        foreach ($this->guard->findViolations($fields, $strict) as $field => $findings) {
+        $violations = $isSnippet ? $this->guard->findSnippetViolations($fields, $strict) : $this->guard->findViolations($fields, $strict);
+        foreach ($violations as $field => $findings) {
             $results[] = [
                 'source' => $source,
                 'record' => $record,

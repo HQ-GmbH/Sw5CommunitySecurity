@@ -159,6 +159,77 @@
         return new Ext.XTemplate(html, members);
     };
 
+    // Format for templates with values of backend users: markup is output as
+    // text, entities in the value are kept. The device icons Shopware puts
+    // in front of its own labels stay as they are.
+    var deviceIcon = /^<div class="sprite-[a-z\-]+" style="[\w :;\-]*">&nbsp;<\/div> ?/;
+    Ext.util.Format.sw5csText = function (value) {
+        if (typeof value !== 'string') {
+            return value;
+        }
+        var icon = (deviceIcon.exec(value) || [''])[0];
+        return icon + value.substr(icon.length)
+            .replace(/&(?!#?\w+;)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    };
+    var textHtml = function (html) {
+        return html
+            .replace(/\{(\.|[A-Za-z_][\w.\-]*)\}/g, '{$1:sw5csText}')
+            .replace(/\{\[Ext\.util\.Format\.ellipsis\((values\.\w+), ?(\d+)\)\]\}/g, '{[Ext.util.Format.sw5csText(Ext.util.Format.ellipsis($1, $2))]}');
+    };
+    // encodeMembers: member functions that return text; encodeInput: member
+    // functions that build markup from a list of objects.
+    var textTemplate = function (template, encodeMembers, encodeInput) {
+        if (!template || typeof template.html !== 'string' || template.sw5csText) {
+            return template;
+        }
+        var members = { sw5csText: true };
+        Ext.Object.each(template, function (key, value) {
+            if (typeof value === 'function' && template.hasOwnProperty(key)) {
+                members[key] = value;
+            }
+        });
+        Ext.each(encodeMembers || [], function (name) {
+            var member = members[name];
+            if (typeof member === 'function') {
+                members[name] = function () {
+                    return Ext.util.Format.sw5csText(member.apply(this, arguments));
+                };
+            }
+        });
+        Ext.each(encodeInput || [], function (name) {
+            var member = members[name];
+            if (typeof member === 'function') {
+                members[name] = function (items) {
+                    var args = Array.prototype.slice.call(arguments);
+                    args[0] = Ext.Array.map(items || [], function (item) {
+                        var copy = {};
+                        Ext.Object.each(item, function (key, value) {
+                            copy[key] = Ext.util.Format.sw5csText(value);
+                        });
+                        return copy;
+                    });
+                    return member.apply(this, args);
+                };
+            }
+        });
+        return new Ext.XTemplate(textHtml(template.html), members);
+    };
+    var textTemplateMethod = function (className, method, encodeMembers, encodeInput) {
+        onClass(className, function (prototype) {
+            wrap(prototype, method, function (original) {
+                return function () {
+                    var template = original.apply(this, arguments);
+                    return Ext.isArray(template)
+                        ? template.map(function (line) {
+                            return typeof line === 'string' ? textHtml(line) : line;
+                        })
+                        : textTemplate(template, encodeMembers, encodeInput);
+                };
+            });
+        });
+    };
+
     var secureTemplateMethod = function (className, method, encodeMembers) {
         onClass(className, function (prototype) {
             wrap(prototype, method, function (original) {
@@ -316,7 +387,7 @@
             return function (model, field) {
                 var html = original.apply(this, arguments);
                 return typeof html === 'string' && field && field.name
-                    ? html.split('{' + field.name + '}').join('{' + field.name + ':htmlEncode}')
+                    ? textHtml(html.split('{' + field.name + '}').join('{' + field.name + ':htmlEncode}'))
                     : html;
             };
         });
@@ -692,6 +763,44 @@
                 return original.call(this, Ext.isArray(contacts) ? contacts.map(function (contact) {
                     return Ext.apply({}, { mailAddress: encode(contact.mailAddress) }, contact);
                 }) : encode(contacts));
+            };
+        });
+    });
+
+    // Lists of all selection fields, with and without an own template.
+    onClass('Ext.view.BoundList', function (prototype) {
+        wrap(prototype, 'initComponent', function (original) {
+            return function () {
+                original.apply(this, arguments);
+                if (this.allowHtml !== true) {
+                    this.tpl = textTemplate(this.tpl, ['getRecordLabel']);
+                }
+            };
+        });
+    });
+
+    // Views with values maintained in the backend: banners, media, themes,
+    // templates of shopping worlds, sorting of categories, fields with
+    // several entries, product search, preview for search engines.
+    textTemplateMethod('Shopware.apps.Banner.view.main.Panel', 'getBannerListTemplate');
+    textTemplateMethod('Shopware.apps.MediaManager.view.media.View', 'createMediaViewTemplate');
+    textTemplateMethod('Shopware.apps.MediaManager.view.media.View', 'createInfoPanelTemplate');
+    textTemplateMethod('Shopware.apps.MediaManager.view.replace.Row', 'createMediaViewTemplate');
+    textTemplateMethod('Shopware.apps.Theme.view.list.Theme', 'createTemplate', [], ['getItem']);
+    textTemplateMethod('Shopware.apps.Emotion.view.presets.List', 'createTemplate', [], ['getItem']);
+    textTemplateMethod('Shopware.apps.Emotion.view.presets.Info', 'createTemplate', ['getPluginName']);
+    textTemplateMethod('Shopware.apps.Category.view.sorting.Grid', 'createProductViewTemplate');
+    textTemplateMethod('Shopware.form.field.GridView', 'createTemplate');
+    textTemplateMethod('Shopware.form.field.ArticleSearch', 'createDropDownMenuTpl');
+    textTemplateMethod('Shopware.DataView.GooglePreview', 'createPreviewTemplate');
+    onClass('Shopware.apps.Emotion.view.list.Grid', function (prototype) {
+        wrap(prototype, 'createGroupingFeature', function (original) {
+            return function () {
+                var feature = original.apply(this, arguments);
+                if (feature) {
+                    feature.groupHeaderTpl = textTemplate(feature.groupHeaderTpl, ['formatName']);
+                }
+                return feature;
             };
         });
     });

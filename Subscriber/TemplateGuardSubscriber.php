@@ -133,8 +133,8 @@ final class TemplateGuardSubscriber implements SubscriberInterface
             'Enlight_Controller_Action_Backend_Payment_updatePayments' => 'onSaveAllParams',
             'Enlight_Controller_Action_Backend_Config_saveValues' => 'onSaveConfigValues',
             'Enlight_Controller_Action_Backend_Config_saveForm' => 'onSaveConfigForm',
-            'Enlight_Controller_Action_Backend_Snippet_createSnippet' => 'onSaveAllParams',
-            'Enlight_Controller_Action_Backend_Snippet_updateSnippet' => 'onSaveAllParams',
+            'Enlight_Controller_Action_Backend_Snippet_createSnippet' => 'onSaveSnippet',
+            'Enlight_Controller_Action_Backend_Snippet_updateSnippet' => 'onSaveSnippet',
             'Enlight_Controller_Action_Backend_Snippet_importSnippet' => 'onImportSnippets',
             'Enlight_Controller_Action_Backend_Emotion_save' => 'onSaveAllParams',
             'Enlight_Controller_Action_Backend_Emotion_savePreview' => 'onSaveAllParams',
@@ -292,6 +292,13 @@ final class TemplateGuardSubscriber implements SubscriberInterface
         return $request === null ? null : $this->rejectRequest($args, $request->getParams());
     }
 
+    public function onSaveSnippet(Enlight_Event_EventArgs $args): ?bool
+    {
+        $request = ActionEvent::request($args);
+
+        return $request === null ? null : $this->rejectSnippets($args, $request->getParams());
+    }
+
     public function onSaveConfigValues(Enlight_Event_EventArgs $args): ?bool
     {
         $request = ActionEvent::request($args);
@@ -326,7 +333,11 @@ final class TemplateGuardSubscriber implements SubscriberInterface
                 : null;
         }
 
-        return $this->rejectRequest($args, ['raw file' => $content] + SnippetImportValues::fromFile($content, \is_string($name) ? $name : ''));
+        // The file as a whole is no snippet: its separators and quotes would be read as part of the text.
+        $values = SnippetImportValues::fromFile($content, \is_string($name) ? $name : '');
+        $file = ['raw file' => $content, 'file' => $values['file'] ?? ''];
+
+        return $this->rejectRequest($args, $file) ?? $this->rejectSnippets($args, array_diff_key($values, $file));
     }
 
     /**
@@ -374,7 +385,9 @@ final class TemplateGuardSubscriber implements SubscriberInterface
             return;
         }
 
-        $violations = $this->guard->findViolations($fields, $config->templateGuardStrictIncludeMath);
+        $violations = $entity instanceof Snippet
+            ? $this->guard->findSnippetViolations($fields, $config->templateGuardStrictIncludeMath)
+            : $this->guard->findViolations($fields, $config->templateGuardStrictIncludeMath);
         if ($violations === []) {
             return;
         }
@@ -491,6 +504,21 @@ final class TemplateGuardSubscriber implements SubscriberInterface
         }
 
         $violations = $this->guard->findViolations($fields, $config->templateGuardStrictIncludeMath);
+
+        return $violations === [] ? null : $this->reject($args, $violations);
+    }
+
+    /**
+     * @param array<array-key, mixed> $texts
+     */
+    private function rejectSnippets(Enlight_Event_EventArgs $args, array $texts): ?bool
+    {
+        $config = $this->config();
+        if (!$config->templateGuardEnabled) {
+            return null;
+        }
+
+        $violations = $this->guard->findSnippetViolations($texts, $config->templateGuardStrictIncludeMath);
 
         return $violations === [] ? null : $this->reject($args, $violations);
     }

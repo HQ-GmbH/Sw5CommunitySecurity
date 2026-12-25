@@ -113,6 +113,14 @@
             <tag name="shopware.event_subscriber"/>
         </service>
 
+        <service id="Sw5CommunitySecurity\Subscriber\FormGuardSubscriber"
+                 class="Sw5CommunitySecurity\Subscriber\FormGuardSubscriber" public="true">
+            <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
+            <argument type="service" id="snippets"/>
+            <argument type="service" id="service_container"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
         <service id="Sw5CommunitySecurity\Subscriber\OrderMailSubscriber"
                  class="Sw5CommunitySecurity\Subscriber\OrderMailSubscriber" public="true">
             <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>

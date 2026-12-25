@@ -44,6 +44,9 @@ final class TemplateGuard
         Finding::RULE_INCLUDE_CACHING => ['rule_include_caching', '[tag] mit Caching / with caching', '{include}'],
         Finding::RULE_SECRET_CONFIG => ['rule_secret_config', 'Zugriff auf geheime Einstellungen ([tag]) / access to secret settings ([tag])', '{config}'],
         Finding::RULE_STATIC_CLASS => ['rule_static_class', 'Zugriff auf statische Klassen ([tag]) / static class access ([tag])', '::'],
+        Finding::RULE_ACTION => ['rule_action', '[tag] mit nicht erlaubtem Ziel / with disallowed target', '{action}'],
+        Finding::RULE_SERVER_VALUE => ['rule_server_value', 'Zugriff auf Werte des Servers ([tag]) / access to server values ([tag])', '$smarty.server'],
+        Finding::RULE_OPEN_TAG => ['rule_open_tag', 'nicht geschlossener Smarty-Befehl / Smarty tag that is not closed', ''],
         Finding::RULE_TOO_LARGE => ['rule_too_large', 'Datei zu groß für die Prüfung / file too large to inspect', ''],
         Finding::RULE_TOO_DEEP => ['rule_too_deep', 'zu tief verschachtelte Daten / data nested too deeply', ''],
     ];
@@ -83,7 +86,22 @@ final class TemplateGuard
     public function findViolations(array $fields, bool $strict = true): array
     {
         $violations = [];
-        $this->collect($fields, '', 0, $strict, $violations);
+        $this->collect($fields, '', 0, $strict, false, $violations);
+
+        return $violations;
+    }
+
+    /**
+     * Same for the texts of snippets, see TemplateInspector::inspectSnippet().
+     *
+     * @param array<array-key, mixed> $fields
+     *
+     * @return array<array-key, list<Finding>>
+     */
+    public function findSnippetViolations(array $fields, bool $strict = true): array
+    {
+        $violations = [];
+        $this->collect($fields, '', 0, $strict, true, $violations);
 
         return $violations;
     }
@@ -138,7 +156,7 @@ final class TemplateGuard
      * @param array<array-key, mixed>         $fields
      * @param array<array-key, list<Finding>> $violations
      */
-    private function collect(array $fields, string $prefix, int $depth, bool $strict, array &$violations): void
+    private function collect(array $fields, string $prefix, int $depth, bool $strict, bool $isSnippet, array &$violations): void
     {
         foreach ($fields as $field => $value) {
             $path = $prefix === '' ? (string) $field : $prefix . '.' . $field;
@@ -148,7 +166,7 @@ final class TemplateGuard
                     $violations[$path] = [new Finding(Finding::RULE_TOO_DEEP, '')];
                     continue;
                 }
-                $this->collect($value, $path, $depth + 1, $strict, $violations);
+                $this->collect($value, $path, $depth + 1, $strict, $isSnippet, $violations);
                 continue;
             }
 
@@ -156,7 +174,7 @@ final class TemplateGuard
                 continue;
             }
 
-            $findings = $this->inspector->inspect($value, $strict);
+            $findings = $isSnippet ? $this->inspector->inspectSnippet($value, $strict) : $this->inspector->inspect($value, $strict);
             if ($findings !== []) {
                 $violations[$path] = $findings;
             }

@@ -9,6 +9,24 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+## [0.4.15] - 2026-12-25
+
+### Sicherheit
+- Neues Modul „Formulare“ (Option `formGuardEnabled`, standardmäßig an): Die Abmeldung vom Newsletter und die Benachrichtigung über verfügbare Artikel antworten immer gleich, egal ob die E-Mail-Adresse eingetragen ist. Die Anmeldung dauert bei unbekannten Adressen ähnlich lange wie bei bekannten. Textfelder, die als Liste gesendet werden, lösen keinen Fehler mehr aus.
+- Template-Guard: eigene Regeln für Textbausteine beim Speichern, beim Import und im Scan. Gewöhnliche Anführungszeichen und Backticks im Text bleiben erlaubt.
+- Template-Guard: `{action}` ist nur noch für Widgets und den Shop erlaubt, mit ausgeschriebenem Modul und Controller. Werte des Servers (`$smarty.server`, `$smarty.env`) werden abgelehnt; übliche Angaben zur Anfrage wie `HTTP_HOST` bleiben erlaubt.
+- Textausgabe: Namen und Adressen in den Mails zu Registrierung, Bestellstatus, Belegen und Passwort enthalten kein Markup mehr.
+- Backend-Ausgabe: Einträge aller Auswahlfelder sowie Banner, Medien, Themes, Vorlagen von Einkaufswelten, Kategorie-Sortierung, Artikelsuche und Suchmaschinen-Vorschau werden als Text dargestellt.
+
+Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de
+
+### Hinweise zum Update
+- Eigene Vorlagen und Textbausteine nach dem Update mit `bin/console sw5cs:template-guard:scan` prüfen. Bestehende Inhalte bleiben unverändert und werden weiter ausgegeben; erst beim nächsten Speichern lehnt das Plugin nicht erlaubte Konstrukte ab. Die Standardinhalte von Shopware lösen keine Funde aus.
+- Den neuen Text zur Newsletter-Abmeldung enthält der Textbaustein `newsletter_sign_off` im Namespace `frontend/sw5_community_security/messages`.
+
+### Tests
+- Unit-Tests für die neuen Regeln und das neue Modul; Integrationstest um Textbausteine, `{action}`, Newsletter-Abmeldung und Listen in Textfeldern erweitert.
+
 ## [0.4.14] - 2026-12-25
 
 ### Sicherheit

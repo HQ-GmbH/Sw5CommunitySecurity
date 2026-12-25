@@ -70,6 +70,7 @@ Subscriber/
   UploadGuardSubscriber           Modul „Upload-Härtung“
   ApiGuardSubscriber              Modul „REST-API-Härtung“
   LinkGuardSubscriber             Modul „Links und Codes“: Bestätigungscodes, Newsletter, Einkaufswelten
+  FormGuardSubscriber             Modul „Formulare“: gleiche Antworten, Textfelder
   RandomCodeSubscriber            Modul „Links und Codes“: Gutscheincodes, Namen von Belegdateien
   CsvGuardSubscriber              Modul „CSV-Exporte“
   OrderMailSubscriber             Modul „Textausgabe“: Adressen in der Bestellmail
@@ -145,6 +146,15 @@ Shopware 5.7 liefert Smarty 3.1.12 mit, für das mehrere Sicherheitslücken beka
 - **Textausgabe (`outputEscapeEnabled`):** Der Postfilter `CompiledTemplateFilter` wendet `OutputEscapeRules` auf den kompilierten Code an, damit auch angepasste Vorlagen erfasst sind. Vorhandene Entities werden nicht doppelt maskiert. Regeln mit allgemeinen Variablennamen gelten nur für die Vorlagen, in denen sie gebraucht werden; Namen, die im Inhalt HTML enthalten dürfen, werden nur in `title` und `aria-label` maskiert. Reine Text-Templates (E-Mails) sind ausgenommen; in der Bestellmail entfernt `OrderMailSubscriber` Markup aus den Adressen (`Shopware_Modules_Order_SendMail_FilterContext`).
 - **CSV-Exporte (`csvGuardEnabled`):** Replace-Hooks auf die drei Exportmethoden sammeln die Ausgabe und kennzeichnen Formeln; Zahlen bleiben unverändert.
 - **Grenzen:** Positionsnamen auf Belegen und Artikelnamen im Shop werden nicht maskiert, weil Erweiterungen dort HTML ausgeben; hier prüft die Inhaltsprüfung beim Speichern. Änderungen an JavaScript-Dateien des Themes sind mit einem Plugin nicht möglich.
+
+### 3.2e Textbausteine, Formulare (ab 0.4.15)
+
+- **Textbausteine (Template-Guard):** `TemplateInspector::inspectSnippet()` ergänzt die allgemeinen Regeln um strengere für Textbausteine, die unabhängig von der Stelle gelten, an der ein Text verwendet wird. Beim Import werden die einzelnen Zellen so geprüft, die Datei als Ganzes nach den allgemeinen Regeln.
+- **`{action}` und Serverwerte (Template-Guard):** `{action}` braucht `module` (`widgets` oder `frontend`) und `controller` als ausgeschriebene Werte. Von `$smarty.server` sind nur Angaben zur Anfrage erlaubt (`SERVER_VALUE_NAME_PATTERN`).
+- **Formulare (`formGuardEnabled`):** `FormGuardSubscriber` vereinheitlicht nach der Aktion die Antworten von Newsletter-Abmeldung und Benachrichtigung. Nach einem fehlgeschlagenen Login ohne Passwortvergleich berechnet das Plugin in `Shopware_Modules_Admin_Login_FilterResult` so viele Hashes, wie Shopware beim Vergleich braucht. `TextFields` nennt die Felder, die vor der Aktion geleert werden, wenn sie eine Liste enthalten.
+- **Mails (`outputEscapeEnabled`):** `TemplateMail_CreateMail_MailContext` liefert die Variablen aller Mails. Bereinigt werden nur Kundendaten (`sUser`, `user` und die Formularfelder der Registrierung); dieselben Werte stehen im Text- und im HTML-Teil, deshalb wird Markup entfernt statt maskiert.
+- **Backend:** `Ext.view.BoundList` ist die gemeinsame Liste aller Auswahlfelder; `textTemplate()` kodiert dort einfache Platzhalter und lässt vorhandene Entities stehen. Vorlagen mit eigenem Code werden je Klasse behandelt.
+- **Grenzen:** Gesperrte, deaktivierte und unbestätigte Kundenkonten nennt Shopware bei der Anmeldung weiter ausdrücklich, und die Registrierung meldet eine bereits verwendete Adresse.
 
 ### 3.2a Inhaltsprüfung
 

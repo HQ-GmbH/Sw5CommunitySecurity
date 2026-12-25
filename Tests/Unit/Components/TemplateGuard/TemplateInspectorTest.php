@@ -280,4 +280,76 @@ final class TemplateInspectorTest extends TestCase
         yield 'joined index' => ["{\$sConfig['a'|cat:'b']}", true, false];
         yield 'whole variable' => ['{foreach $sConfig as $value}{$value}{/foreach}', true, false];
     }
+
+    /**
+     * @dataProvider snippetProvider
+     *
+     * @param list<string> $rules
+     */
+    public function testSnippets(string $text, array $rules): void
+    {
+        $findings = (new TemplateInspector())->inspectSnippet($text);
+
+        static::assertSame($rules, array_values(array_unique(array_map(static fn (Finding $finding): string => $finding->rule, $findings))));
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function snippetProvider(): iterable
+    {
+        yield 'backticks in a text' => ['Preis `inkl.` MwSt', []];
+        yield 'quotes in a text' => ['Display 5" und "gut", don\'t', []];
+        yield 'link' => ['<a href="{url controller=\'index\'}" class="x">Shop</a>', []];
+        yield 'placeholder in literal' => ['{literal}{0}{/literal} Kunden', []];
+        yield 'comment' => ['{* Hinweis *}Text', []];
+        yield 'colons' => ['Hinweis:: siehe Ende:', []];
+        yield 'network address' => ['fe80::1', []];
+        yield 'file field' => ['<input type="file" name="a">', []];
+        yield 'class without braces' => ['`Marker::NAME`', [Finding::RULE_STATIC_CLASS]];
+        yield 'class after a quote' => ['a" b=Marker::NAME c="', [Finding::RULE_STATIC_CLASS]];
+        yield 'class in two texts, first' => ['a" b=Marker::', [Finding::RULE_STATIC_CLASS]];
+        yield 'class in two texts, second' => [':NAME c="', [Finding::RULE_STATIC_CLASS]];
+        yield 'attribute after a quote' => ['a" file="marker', [Finding::RULE_INCLUDE_FILE]];
+        yield 'attribute after a quote and a tag' => ['a"{$b} file="marker', [Finding::RULE_INCLUDE_FILE]];
+        yield 'template in a snippet' => ['<b class="x">{include file="frontend/a.tpl" b="c"}</b>', []];
+        yield 'open tag' => ['Text {$a|cat:"', [Finding::RULE_OPEN_TAG]];
+        yield 'open tag in literal' => ['{literal}{$a|cat:"{/literal}', [Finding::RULE_OPEN_TAG]];
+        yield 'brace at the end' => ['Text {', [Finding::RULE_OPEN_TAG]];
+        yield 'open comment' => ['Text {* Marker', [Finding::RULE_OPEN_TAG]];
+    }
+
+    /**
+     * @dataProvider actionAndServerProvider
+     *
+     * @param list<string> $rules
+     */
+    public function testActionAndServerValues(string $template, array $rules): void
+    {
+        foreach ([true, false] as $strict) {
+            $findings = (new TemplateInspector())->inspect($template, $strict);
+            static::assertSame($rules, array_map(static fn (Finding $finding): string => $finding->rule, $findings));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function actionAndServerProvider(): iterable
+    {
+        yield 'widget' => ['{action module=widgets controller=listing action=top_seller sCategory=$id}', []];
+        yield 'widget, quoted' => ['{action module="widgets" controller="blog"}', []];
+        yield 'other area' => ['{action module=backend controller=index}', [Finding::RULE_ACTION]];
+        yield 'area missing' => ['{action controller=index}', [Finding::RULE_ACTION]];
+        yield 'area twice' => ['{action module=widgets module=backend controller=index}', [Finding::RULE_ACTION]];
+        yield 'variable area' => ['{action module=$a controller=index}', [Finding::RULE_ACTION]];
+        yield 'variable controller' => ['{action module=widgets controller=$a}', [Finding::RULE_ACTION]];
+        yield 'host' => ['{$smarty.server.HTTP_HOST}', []];
+        yield 'time' => ['{$smarty.now|date_format:"%Y"}', []];
+        yield 'other server value' => ['{$smarty.server.MARKER}', [Finding::RULE_SERVER_VALUE]];
+        yield 'longer name' => ['{$smarty.server.HTTP_HOST_MARKER}', [Finding::RULE_SERVER_VALUE]];
+        yield 'index' => ["{\$smarty['server']['MARKER']}", [Finding::RULE_SERVER_VALUE]];
+        yield 'all server values' => ['{$smarty.server|print_r}', [Finding::RULE_SERVER_VALUE]];
+        yield 'environment' => ['{$smarty.env.MARKER}', [Finding::RULE_SERVER_VALUE]];
+    }
 }
