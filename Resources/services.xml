@@ -82,10 +82,39 @@
             <argument type="service" id="service_container"/>
         </service>
 
+        <service id="Sw5CommunitySecurity\Components\ApiGuard\ApiMediaSourceValidator"
+                 class="Sw5CommunitySecurity\Components\ApiGuard\ApiMediaSourceValidator"
+                 decorates="shopware.components.stream_protocol_validator" public="true">
+            <argument type="service" id="Sw5CommunitySecurity\Components\ApiGuard\ApiMediaSourceValidator.inner"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="sw5_community_security.logger"/>
+        </service>
+
+        <service id="Sw5CommunitySecurity\Components\BackendAccess\BackendRights"
+                 class="Sw5CommunitySecurity\Components\BackendAccess\BackendRights">
+            <argument type="service" id="service_container"/>
+        </service>
+
+        <service id="Sw5CommunitySecurity\Subscriber\BackendAccessSubscriber"
+                 class="Sw5CommunitySecurity\Subscriber\BackendAccessSubscriber" public="true">
+            <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\BackendAccess\BackendRights"/>
+            <argument type="service" id="service_container"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Sw5CommunitySecurity\Subscriber\FormOutputSubscriber"
+                 class="Sw5CommunitySecurity\Subscriber\FormOutputSubscriber" public="true">
+            <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
         <service id="Sw5CommunitySecurity\Subscriber\ApiGuardSubscriber"
                  class="Sw5CommunitySecurity\Subscriber\ApiGuardSubscriber" public="true">
             <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
             <argument type="service" id="service_container"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\UploadGuard\UploadInspector"/>
             <argument type="service" id="sw5_community_security.logger"/>
             <tag name="shopware.event_subscriber"/>
         </service>
