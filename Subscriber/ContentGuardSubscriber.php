@@ -17,9 +17,13 @@ use Enlight\Event\SubscriberInterface;
 use Enlight_Controller_ActionEventArgs;
 use Enlight_Event_EventArgs;
 use Psr\Log\LoggerInterface;
+use Shopware\Bundle\ContentTypeBundle\Controller\Api\ContentType as ApiContentType;
+use Shopware\Bundle\ContentTypeBundle\Controller\Backend\ContentType as BackendContentType;
 use Sw5CommunitySecurity\Components\Compat\ActionEvent;
 use Sw5CommunitySecurity\Components\Config\PluginConfigProvider;
 use Sw5CommunitySecurity\Components\ContentGuard\ContentGuard;
+use Sw5CommunitySecurity\Components\ContentGuard\UnsafeContentException;
+use Sw5CommunitySecurity\Components\FieldGuard\RouteName;
 
 /**
  * Module "Content check", backend layer.
@@ -43,7 +47,8 @@ use Sw5CommunitySecurity\Components\ContentGuard\ContentGuard;
  * inspected before the action:
  * - free text fields (AttributeData/saveData, DataPersister with plain DBAL),
  * - mass editing of products (ArticleList/createQueue, DQL bulk update),
- * - the translation import of shopping worlds (Emotion/importTranslations).
+ * - the translation import of shopping worlds (Emotion/importTranslations),
+ * - entries of content types (backend and REST API).
  *
  * Shop pages: the shop pages module does not show error messages of
  * Site/saveSite; an Ext JS extension shows the content check's rejection.
@@ -56,6 +61,8 @@ final class ContentGuardSubscriber implements SubscriberInterface
     public const API_TRANSLATED_ENTITIES = ['Articles', 'Variants', 'Categories'];
 
     public const API_WRITE_ACTIONS = ['post', 'put', 'batch'];
+
+    private const CONTENT_TYPE_WRITE_ACTIONS = ['create', 'update', 'post', 'put'];
 
     private const HTTP_BAD_REQUEST = 400;
 
@@ -97,6 +104,8 @@ final class ContentGuardSubscriber implements SubscriberInterface
             'Enlight_Controller_Action_Backend_AttributeData_saveData' => 'onSaveAttributeData',
             'Enlight_Controller_Action_Backend_ArticleList_createQueue' => 'onCreateMassEditQueue',
             'Enlight_Controller_Action_Backend_Emotion_importTranslations' => 'onImportEmotionTranslations',
+            'Enlight_Controller_Action_PreDispatch_Backend' => 'onSaveContentType',
+            'Enlight_Controller_Action_PreDispatch_Api' => 'onSaveContentType',
             'Enlight_Controller_Action_PostDispatchSecure_Backend_Site' => 'onPostDispatchSite',
             'Enlight_Controller_Action_PostDispatchSecure_Backend_Index' => 'onPostDispatchIndex',
         ];
@@ -114,6 +123,34 @@ final class ContentGuardSubscriber implements SubscriberInterface
     /**
      * /api/translations: every value sent is inspected (plain text passes).
      */
+    /**
+     * Entries of content types are written with plain SQL
+     * (ContentTypeBundle/Services/Repository.php). Their controllers are named
+     * after the content type, so they are recognised by class. The exception
+     * is shown like the ones of the Doctrine layer.
+     *
+     * @throws UnsafeContentException
+     */
+    public function onSaveContentType(Enlight_Controller_ActionEventArgs $args): void
+    {
+        $controller = $args->getSubject();
+        $request = $args->getRequest();
+        if ((!$controller instanceof BackendContentType && !$controller instanceof ApiContentType)
+            || !\in_array(RouteName::normalize((string) $request->getActionName()), self::CONTENT_TYPE_WRITE_ACTIONS, true)
+            || !$this->configProvider->getForCurrentShop()->contentGuardEnabled) {
+            return;
+        }
+
+        $violations = $this->guard->findViolations($request->getParams());
+        if ($violations === []) {
+            return;
+        }
+
+        $this->logger->warning('Content check rejected editor content.', ['source' => 'content type', 'rules' => $violations]);
+
+        throw new UnsafeContentException($this->guard->buildMessage($violations));
+    }
+
     public function onApiTranslations(Enlight_Event_EventArgs $args): ?bool
     {
         $request = ActionEvent::request($args);

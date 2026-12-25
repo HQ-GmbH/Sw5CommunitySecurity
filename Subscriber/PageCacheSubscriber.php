@@ -19,11 +19,13 @@ use Enlight_Controller_ActionEventArgs;
 use Enlight_Controller_EventArgs;
 use Enlight_Controller_Request_RequestHttp;
 use Enlight_Controller_Response_ResponseHttp;
+use Enlight_Event_EventArgs;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Sw5CommunitySecurity\Components\Config\DefaultShopConfigSource;
 use Sw5CommunitySecurity\Components\PageCache\ParameterCookies;
 use Sw5CommunitySecurity\Components\PageCache\PersonalResponse;
+use Sw5CommunitySecurity\Components\Secret\InstallationSecret;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Throwable;
 
@@ -36,6 +38,9 @@ use Throwable;
  * - Enlight_Controller_Action_PostDispatch at position 1000, after the HttpCache
  *   plugin (399) and the ViewRenderer (400): a public answer that PersonalResponse
  *   finds personal is sent with "private, no-cache" instead.
+ *
+ * - Shopware_Plugins_HttpCache_ContextCookieValue: adds the secret of the installation
+ *   to the value of the customer group cookie.
  *
  * Without the HttpCache plugin no answer is public, so nothing changes.
  */
@@ -55,10 +60,16 @@ final class PageCacheSubscriber implements SubscriberInterface
      */
     private ContainerInterface $container;
 
-    public function __construct(DefaultShopConfigSource $config, ContainerInterface $container)
+    /**
+     * @readonly
+     */
+    private InstallationSecret $secret;
+
+    public function __construct(DefaultShopConfigSource $config, ContainerInterface $container, InstallationSecret $secret)
     {
         $this->config = $config;
         $this->container = $container;
+        $this->secret = $secret;
     }
 
     /**
@@ -69,6 +80,7 @@ final class PageCacheSubscriber implements SubscriberInterface
         return [
             'Enlight_Controller_Front_RouteShutdown' => 'onRouteShutdown',
             'Enlight_Controller_Action_PostDispatch' => ['onPostDispatch', self::POST_DISPATCH_POSITION],
+            'Shopware_Plugins_HttpCache_ContextCookieValue' => 'onContextCookieValue',
         ];
     }
 
@@ -89,6 +101,21 @@ final class PageCacheSubscriber implements SubscriberInterface
         $request->query->remove(ParameterCookies::INTERNAL_PARAMETER);
         $request->request->remove(ParameterCookies::INTERNAL_PARAMETER);
         $request->setParam(ParameterCookies::INTERNAL_PARAMETER, null);
+    }
+
+    /**
+     * The core hashes this value for the cookie that selects the cached pages
+     * of a customer group.
+     *
+     * @return mixed
+     */
+    public function onContextCookieValue(Enlight_Event_EventArgs $args)
+    {
+        $value = $args->getReturn();
+
+        return \is_string($value) && $this->config->getForDefaultShop()->pageCacheGuardEnabled
+            ? $value . '|' . $this->secret->get('page-cache-context')
+            : $value;
     }
 
     public function onPostDispatch(Enlight_Controller_ActionEventArgs $args): void

@@ -31,6 +31,7 @@ final class Finding
     public const RULE_TOO_LARGE = 'too-large';
     public const RULE_SMARTY_CONST = 'smarty-const';
     public const RULE_INCLUDE_CACHING = 'include-caching';
+    public const RULE_SECRET_CONFIG = 'secret-config';
 
     /**
      * @readonly

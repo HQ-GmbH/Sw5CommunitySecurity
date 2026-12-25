@@ -27,6 +27,7 @@ use Shopware\Models\User\Privilege;
 use Shopware\Models\User\Resource;
 use Shopware_Components_Acl;
 use Sw5CommunitySecurity\Components\CustomerSession\DbLoginTokenStore;
+use Sw5CommunitySecurity\Components\Secret\InstallationSecret;
 use Sw5CommunitySecurity\Components\TwoFactor\DbTwoFactorStore;
 use Sw5CommunitySecurity\DependencyInjection\TemplateFilterCompilerPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -119,8 +120,8 @@ class Sw5CommunitySecurity extends Plugin
 
     /**
      * Data of its own: the ACL resource of the backend module, the table of
-     * the "one login per customer account" option and the two-factor
-     * settings of backend users. Shopware removes the
+     * the "one login per customer account" option, the two-factor
+     * settings of backend users and the secret for signed links. Shopware removes the
      * configuration and the menu entry.
      * Caches are cleared only if the plugin was active, as
      * recommended by the Shopware 5 plugin guidelines.
@@ -131,6 +132,7 @@ class Sw5CommunitySecurity extends Plugin
             $this->acl()->deleteResource(self::ACL_RESOURCE);
             $this->db()->query(DbLoginTokenStore::DROP_TABLE);
             $this->db()->query(DbTwoFactorStore::DROP_TABLE);
+            $this->db()->query(InstallationSecret::DROP_TABLE);
         }
 
         if ($context->getPlugin()->getActive()) {
@@ -177,6 +179,7 @@ class Sw5CommunitySecurity extends Plugin
     {
         $this->db()->query(DbLoginTokenStore::CREATE_TABLE);
         $this->db()->query(DbTwoFactorStore::CREATE_TABLE);
+        $this->db()->query(InstallationSecret::CREATE_TABLE);
         DbTwoFactorStore::upgradeSchema($this->db());
     }
 

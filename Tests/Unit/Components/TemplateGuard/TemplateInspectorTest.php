@@ -244,4 +244,40 @@ final class TemplateInspectorTest extends TestCase
             static::assertLessThanOrEqual(80, mb_strlen($finding->tag));
         }
     }
+
+    /**
+     * @dataProvider provideSecretSettings
+     */
+    public function testSecretSettings(string $template, bool $strict, bool $relaxed): void
+    {
+        $rules = static fn (bool $isStrict): bool => \in_array(
+            Finding::RULE_SECRET_CONFIG,
+            array_map(static fn (Finding $finding): string => $finding->rule, (new TemplateInspector())->inspect($template, $isStrict)),
+            true,
+        );
+
+        static::assertSame($strict, $rules(true));
+        static::assertSame($relaxed, $rules(false));
+    }
+
+    /**
+     * @return iterable<string, array{string, bool, bool}>
+     */
+    public static function provideSecretSettings(): iterable
+    {
+        yield 'shop name' => ['{config name=shopName}', false, false];
+        yield 'quoted' => ['{config name="mail" default=\'x\'}', false, false];
+        yield 'harmless' => ['{config name=minpassword}', false, false];
+        yield 'variable' => ['{$sConfig.sSHOPNAME} {$sConfig["sMAIL"]}', false, false];
+        yield 'in an include' => ['{include file="string:{config name=emailheaderplain}"}', false, false];
+        yield 'secret' => ['{config name=mailer_password}', true, true];
+        yield 'secret in other spelling' => ["{config name='Mailer_PassWord'}", true, true];
+        yield 'secret variable' => ['{$sConfig.mailer_password}', true, true];
+        yield 'secret index' => ["{\$sConfig['mailer_password']}", true, true];
+        yield 'secret method' => ["{\$sConfig->get('mailer_password')}", true, true];
+        yield 'dynamic name' => ['{config name=$name}', true, false];
+        yield 'dynamic index' => ['{$sConfig.$name}', true, false];
+        yield 'joined index' => ["{\$sConfig['a'|cat:'b']}", true, false];
+        yield 'whole variable' => ['{foreach $sConfig as $value}{$value}{/foreach}', true, false];
+    }
 }

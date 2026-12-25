@@ -209,7 +209,8 @@ final class UploadGuardSubscriber implements SubscriberInterface
         $blocked = $this->inspector->hasBlockedName($name) || $this->inspector->hasBlockedName('file.' . $media->getExtension());
         if (!$blocked && $path !== '' && $this->mediaService->has($path)) {
             $content = $this->mediaService->read($path);
-            $blocked = \is_string($content) && $this->inspector->containsPharMarkerInString($content);
+            $blocked = \is_string($content)
+                && ($this->inspector->hasUnsafeContent($name, $content) || $this->inspector->hasUnsafeContent('file.' . $media->getExtension(), $content));
         }
 
         if (!$blocked) {
@@ -329,8 +330,8 @@ final class UploadGuardSubscriber implements SubscriberInterface
 
         return $this->formatter->format(
             'upload_rejected',
-            'Community Security Guard: Die Datei wurde abgelehnt, weil sie ausführbar sein oder ein PHAR-Archiv enthalten kann'
-            . ' / The file was rejected because it may be executable or contain a PHAR archive ([files]).',
+            'Community Security Guard: Die Datei wurde abgelehnt, weil sie ausführbar sein, ein PHAR-Archiv oder Skript enthalten kann'
+            . ' / The file was rejected because it may be executable or contain a PHAR archive or script ([files]).',
             ['files' => implode(', ', $names)],
         );
     }

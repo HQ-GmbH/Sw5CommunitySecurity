@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Sw5CommunitySecurity\Components\JavaScriptEscape;
 
 use Sw5CommunitySecurity\Components\Config\DefaultShopConfigSource;
+use Sw5CommunitySecurity\Components\OutputEscape\OutputEscapeRules;
 use Throwable;
 
 /**
@@ -24,6 +25,8 @@ use Throwable;
  * the compiled code of every template before it is stored
  * (smarty_internal_templatecompilerbase.php, compileTemplate()). Clones of the
  * template engine (documents, newsletters, product exports) inherit it.
+ *
+ * It also applies the module "Text output" (OutputEscape\OutputEscapeRules).
  *
  * Compiled templates are shared by all shops, so the module switch of the
  * default shop applies. If the configuration cannot be read, the hardening
@@ -54,6 +57,8 @@ final class CompiledTemplateFilter
      */
     public function filter(string $compiledCode, $template = null): string
     {
+        $compiledCode = $this->escapeOutput($compiledCode, $template);
+
         $registered = self::registeredEscape($template);
         if ((!JavaScriptEscapeHardening::mayNeedHardening($compiledCode) && $registered === null) || !$this->isEnabled()) {
             return $compiledCode;
@@ -78,6 +83,51 @@ final class CompiledTemplateFilter
         $escape = \is_array($modifiers) ? ($modifiers['escape'] ?? null) : null;
 
         return \is_array($escape) ? ($escape[0] ?? null) : null;
+    }
+
+    /**
+     * Module "Text output" (plugin setting "outputEscapeEnabled").
+     *
+     * @param mixed $template
+     */
+    private function escapeOutput(string $compiledCode, $template): string
+    {
+        $path = self::filePath($template);
+        if ($path === null) {
+            return $compiledCode;
+        }
+
+        $escaped = OutputEscapeRules::apply($compiledCode, $path);
+        if ($escaped === $compiledCode) {
+            return $compiledCode;
+        }
+
+        try {
+            return $this->configSource->getForDefaultShop()->outputEscapeEnabled ? $escaped : $compiledCode;
+        } catch (Throwable $exception) {
+            return $escaped;
+        }
+    }
+
+    /**
+     * Path of the template file; null for templates from a string, such as
+     * mails, whose plain text must not contain entities. Blocks of a file are
+     * compiled as a string, but keep the path of the file
+     * (smarty_internal_compile_block.php, compileChildBlock()).
+     *
+     * @param mixed $template
+     */
+    private static function filePath($template): ?string
+    {
+        $source = \is_object($template) && isset($template->source) && \is_object($template->source) ? $template->source : null;
+        if ($source === null) {
+            return '';
+        }
+
+        $path = isset($source->filepath) && \is_string($source->filepath) ? $source->filepath : '';
+        $isString = isset($source->type) && \in_array($source->type, ['string', 'eval'], true);
+
+        return $isString && ($path === '' || $path === ($source->uid ?? null)) ? null : $path;
     }
 
     private function isEnabled(): bool

@@ -1183,6 +1183,89 @@ php "${script_dir}/../Tests/Integration/http-cache-plugin.php" "${shopware_root}
 apply_changes
 rm -f "${page}" "${jar_page_cache}" "${customer_page}"
 
+echo "== 5o. REST API rights, links and codes, uploads, exports"
+fixture="${script_dir}/../Tests/Integration/guard-fixture.php"
+fixture_values="$(php "${fixture}" "${shopware_root}" add)"
+eval "${fixture_values}"
+admin_key="$(php "${script_dir}/../Tests/Integration/api-key.php" "${shopware_root}" "${SW_ADMIN_USER}" set)"
+
+# expect_api <label> <status> <user> <key> <path> <curl args...>
+expect_api() {
+    local label="$1" expected="$2" user="$3" key="$4" path="$5" status
+    shift 5
+    status="$(curl -sS --max-time 60 -o "${backend_response}" -w '%{http_code}' -u "${user}:${key}" "$@" "${base_url}/api/${path}")"
+    if [[ "${status}" != "${expected}" ]]; then
+        echo "FAIL: ${label}: expected HTTP ${expected}, got ${status}: $(head -c 300 "${backend_response}")" >&2
+        exit 1
+    fi
+    echo "  ok: ${label} (HTTP ${status})"
+}
+
+expect_api "role without rights cannot read addresses" 403 "${fixture_user}" "${fixture_key}" addresses
+expect_api "role without rights cannot read payment methods" 403 "${fixture_user}" "${fixture_key}" paymentMethods
+expect_api "role without rights cannot clear the cache" 403 "${fixture_user}" "${fixture_key}" caches/http -X DELETE
+expect_api "countries stay readable" 200 "${fixture_user}" "${fixture_key}" "countries?limit=1"
+expect_api "administrators can read addresses" 200 "${SW_ADMIN_USER}" "${admin_key}" addresses
+expect_api "filter by login data is rejected" 400 "${SW_ADMIN_USER}" "${admin_key}" customers \
+    -G --data-urlencode 'filter[0][property]=hashPassword' --data-urlencode 'filter[0][value]=x%'
+expect_api "internal errors" 500 "${SW_ADMIN_USER}" "${admin_key}" customers \
+    -G --data-urlencode 'filter[0][property]=sw5csUnknown' --data-urlencode 'filter[0][value]=1'
+if grep -q 'sw5csUnknown' "${backend_response}"; then
+    echo "FAIL: the answer contains the message of the internal error" >&2
+    exit 1
+fi
+echo "  ok: internal errors are answered without details"
+php "${script_dir}/../Tests/Integration/api-key.php" "${shopware_root}" "${SW_ADMIN_USER}" remove > /dev/null
+
+# expect_code <code> <0|1> <label>: the newsletter page is opened with a confirmation code
+expect_code() {
+    curl -sS --max-time 60 -o /dev/null "${base_url}/newsletter?sConfirmation=$1"
+    if [[ "$(php "${fixture}" "${shopware_root}" code "$1")" != "$2" ]]; then
+        echo "FAIL: $3" >&2
+        exit 1
+    fi
+    echo "  ok: $3"
+}
+expect_code sw5cs-fixture-password 1 "a code for another purpose is not used up"
+expect_code sw5cs-fixture-newsletter 0 "a newsletter code is accepted"
+
+# expect_size <empty|content> <path> <label>
+expect_size() {
+    local size state="empty"
+    size="$(curl -sS --max-time 60 "${base_url}/$2" | tr -d '[:space:]' | wc -c | tr -d ' ')"
+    if [[ "${size}" -gt 0 ]]; then
+        state="content"
+    fi
+    if [[ "${state}" != "$1" ]]; then
+        echo "FAIL: $3: expected $1, got ${size} characters" >&2
+        exit 1
+    fi
+    echo "  ok: $3"
+}
+old_hash="$(php -r 'echo md5("1|" . $argv[1] . "|");' "${fixture_mailing}")"
+old_preview_hash="$(php -r 'echo md5($argv[1] . "|");' "${fixture_mailing}")"
+expect_size empty "backend/newsletter/view?campaign=${fixture_mailing}&mailaddress=1&hash=${old_hash}" "newsletter link without signature is rejected"
+expect_size empty "backend/newsletter/view?id=${fixture_mailing}&hash=${old_preview_hash}" "newsletter preview without login is rejected"
+signed_hash="$(php "${fixture}" "${shopware_root}" sign 1 "${fixture_mailing}")"
+expect_size content "backend/newsletter/view?campaign=${fixture_mailing}&mailaddress=1&hash=${signed_hash}" "newsletter link with signature is shown"
+expect_size empty "widgets/emotion/index?emotionId=${fixture_emotion_off}&controllerName=index" "inactive shopping world is not delivered"
+expect_size content "widgets/emotion/index?emotionId=${fixture_emotion_on}&controllerName=index" "active shopping world is delivered"
+
+backend_login
+printf '<svg xmlns="http://www.w3.org/2000/svg"><script>/* marker */</script></svg>' > "${upload_dir}/sw5cs-marker.svg"
+backend_post "MediaManager/upload?albumID=-10" -F "fileId=@${upload_dir}/sw5cs-marker.svg;type=image/svg+xml"
+expect_guard_rejection "SVG image with script is rejected"
+backend_post Mail/verifySmarty --data-urlencode "id=${SW_TEST_MAIL_ID}" --data-urlencode 'value={config name=mailer_password}'
+expect_guard_rejection "template with a secret setting is rejected"
+curl -sS --max-time 60 -c "${cookie_jar}" -b "${cookie_jar}" -o "${backend_response}" -H "X-CSRF-Token: ${csrf_token}" \
+    "${base_url}/backend/Analytics/getSearchTerms?format=csv&start=0&limit=100&fromDate=2020-01-01T00:00:00&toDate=2099-01-01T00:00:00"
+if ! grep -qF "'=sw5cs-guard-fixture()" "${backend_response}"; then
+    echo "FAIL: formula in the CSV export is not marked as text: $(head -c 300 "${backend_response}")" >&2
+    exit 1
+fi
+echo "  ok: formula in the CSV export is marked as text"
+php "${fixture}" "${shopware_root}" remove
+
 echo "== 6. Template guard (Doctrine fallback)"
 php "${script_dir}/../Tests/Integration/doctrine-template-guard.php" "${shopware_root}"
 
@@ -1253,5 +1336,6 @@ echo "  ok: plugin uninstalled"
 php "${script_dir}/../Tests/Integration/acl-resource.php" "${shopware_root}" absent
 php "${script_dir}/../Tests/Integration/table.php" "${shopware_root}" s_plugin_sw5cs_customer_login absent
 php "${script_dir}/../Tests/Integration/table.php" "${shopware_root}" s_plugin_sw5cs_backend_two_factor absent
+php "${script_dir}/../Tests/Integration/table.php" "${shopware_root}" s_plugin_sw5cs_secret absent
 
 echo "All integration checks passed."

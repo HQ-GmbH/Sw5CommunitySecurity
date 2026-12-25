@@ -42,6 +42,7 @@ final class TemplateGuard
         Finding::RULE_MATH_EQUATION => ['rule_math_equation', '[tag] mit nicht erlaubter Formel / with disallowed equation', '{math}'],
         Finding::RULE_SMARTY_CONST => ['rule_smarty_const', '[tag] mit nicht erlaubtem Index / with disallowed index', '$smarty.const'],
         Finding::RULE_INCLUDE_CACHING => ['rule_include_caching', '[tag] mit Caching / with caching', '{include}'],
+        Finding::RULE_SECRET_CONFIG => ['rule_secret_config', 'Zugriff auf geheime Einstellungen ([tag]) / access to secret settings ([tag])', '{config}'],
         Finding::RULE_STATIC_CLASS => ['rule_static_class', 'Zugriff auf statische Klassen ([tag]) / static class access ([tag])', '::'],
         Finding::RULE_TOO_LARGE => ['rule_too_large', 'Datei zu groß für die Prüfung / file too large to inspect', ''],
         Finding::RULE_TOO_DEEP => ['rule_too_deep', 'zu tief verschachtelte Daten / data nested too deeply', ''],

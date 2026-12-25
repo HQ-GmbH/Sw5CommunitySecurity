@@ -240,14 +240,54 @@
             <description lang="en">Closes bypasses that use a different spelling of the same name. In the backend and the REST API, fields that reach a protected model property only in another case are removed (product feed ownFilter/fileName/hash, shipping bindSql/calculationSql, backend users password/encoder/sessionId/apiKey, partner date); the correct spelling is left untouched. In the storefront, the action name is set to the dispatcher's form before the CSRF check, so add-article or add.article does not bypass the protection. In the settings, roles without the right "config" update no longer receive stored secret values (masking in getForm, no filtering or sorting by value, no entity search over configuration values). Roles with the update right are not affected. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
         </element>
 
+        <!-- Modul: REST-API-Härtung / Module: REST API hardening -->
+        <element type="boolean">
+            <name>apiGuardEnabled</name>
+            <label lang="de">Modul „REST-API-Härtung“ aktiv</label>
+            <label lang="en">Module "REST API hardening" enabled</label>
+            <value>true</value>
+            <description lang="de">Zugriffe auf Adressen, Übersetzungen, Medien, Varianten, Hersteller, Zahlungsarten, Eigenschaften, Einstellungen und den Cache brauchen in der REST-API die gleichen Rechte wie im Backend. Antworten enthalten keine Anmeldedaten von Kunden und keine internen Fehlerangaben. Vor dem Aktivieren prüfen, ob die Rolle des API-Benutzers die nötigen Rechte hat; Administratoren sind nicht betroffen. Schnittstellen, die Passwort-Hashes von Kunden lesen (z. B. für einen Umzug), brauchen die Einstellung „Nein“, solange sie laufen. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</description>
+            <description lang="en">In the REST API, access to addresses, translations, media, variants, manufacturers, payment methods, properties, settings and the cache needs the same rights as in the backend. Answers contain no login data of customers and no internal error details. Check before enabling that the role of the API user has the necessary rights; administrators are not affected. Interfaces that read password hashes of customers (e.g. for a migration) need the setting "No" while they run. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
+        </element>
+
+        <!-- Modul: Links und Codes / Module: Links and codes -->
+        <element type="boolean">
+            <name>linkGuardEnabled</name>
+            <label lang="de">Modul „Links und Codes“ aktiv</label>
+            <label lang="en">Module "Links and codes" enabled</label>
+            <value>true</value>
+            <description lang="de">Bestätigungscodes aus E-Mails gelten nur für ihren Zweck. Links zum Newsletter im Browser werden mit einem Geheimwert des Shops unterschrieben; Links in bereits versendeten Newslettern öffnen die Browser-Ansicht danach nicht mehr. Einkaufswelten sind nur sichtbar, wenn sie aktiv und in ihrem Zeitraum sind. Gutscheincodes ohne Muster und Namen neuer Belegdateien sind zufällig. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</description>
+            <description lang="en">Confirmation codes from mails are only valid for their purpose. Links to the newsletter in the browser are signed with a secret of the shop; links in newsletters already sent no longer open the browser view. Shopping worlds are only visible while active and within their period. Voucher codes without a pattern and names of new document files are random. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
+        </element>
+
+        <!-- Modul: Textausgabe / Module: Text output -->
+        <element type="boolean">
+            <name>outputEscapeEnabled</name>
+            <label lang="de">Modul „Textausgabe“ aktiv</label>
+            <label lang="en">Module "Text output" enabled</label>
+            <value>true</value>
+            <description lang="de">Gibt Texte von Kunden und Autoren (Namen, Adressen, Bestellkommentare, Bewertungen) in Belegen, im Shop und in der Backend-Suche als Text statt als HTML aus, auch in angepassten Vorlagen. Wirkt auf kompilierte Templates und damit für alle Shops; maßgeblich ist der Wert im Hauptshop. Beim Speichern werden die kompilierten Templates automatisch neu erzeugt. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</description>
+            <description lang="en">Outputs texts of customers and authors (names, addresses, order comments, reviews) in documents, the storefront and the backend search as text instead of HTML, also in customised templates. Acts on compiled templates and therefore on all shops; the value of the default shop applies. Compiled templates are regenerated automatically when the setting is saved. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
+        </element>
+
+        <!-- Modul: CSV-Exporte / Module: CSV exports -->
+        <element type="boolean">
+            <name>csvGuardEnabled</name>
+            <label lang="de">Modul „CSV-Exporte“ aktiv</label>
+            <label lang="en">Module "CSV exports" enabled</label>
+            <value>true</value>
+            <description lang="de">Kennzeichnet in den CSV-Exporten von Auswertungen, Partnern und Gutscheinen Zellen, die eine Tabellenkalkulation als Formel ausführen würde, mit einem führenden Apostroph als Text. Zahlen bleiben unverändert. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</description>
+            <description lang="en">Marks cells in the CSV exports of statistics, partners and vouchers that a spreadsheet program would run as a formula as text, with a leading apostrophe. Numbers stay unchanged. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
+        </element>
+
         <!-- Modul: Upload-Härtung / Module: Upload hardening -->
         <element type="boolean">
             <name>uploadGuardEnabled</name>
             <label lang="de">Modul „Upload-Härtung“ aktiv</label>
             <label lang="en">Module "Upload hardening" enabled</label>
             <value>true</value>
-            <description lang="de">Lehnt hochgeladene Dateien ab, die ein Webserver ausführen könnte (z. B. .phar, .php7, .pht, auch als Mehrfachendung wie bild.phar.jpg) oder die ein PHAR-Archiv enthalten (auch getarnt als Bild). Gilt für Medienverwaltung, ESD-Dateien, Snippet- und Einkaufswelten-Import sowie alle übrigen Uploads; der Plugin-Installer ist ausgenommen.</description>
-            <description lang="en">Rejects uploaded files that a web server might execute (e.g. .phar, .php7, .pht, also as a double extension like image.phar.jpg) or that contain a PHAR archive (also disguised as an image). Applies to the media manager, ESD files, snippet and shopping world import and all other uploads; the plugin installer is excluded.</description>
+            <description lang="de">Lehnt hochgeladene Dateien ab, die ein Webserver ausführen könnte (z. B. .phar, .php7, .pht, auch als Mehrfachendung wie bild.phar.jpg) oder die ein PHAR-Archiv enthalten (auch getarnt als Bild), sowie SVG-Bilder mit Skript. Gilt für Medienverwaltung, ESD-Dateien, Snippet- und Einkaufswelten-Import sowie alle übrigen Uploads; der Plugin-Installer ist ausgenommen.</description>
+            <description lang="en">Rejects uploaded files that a web server might execute (e.g. .phar, .php7, .pht, also as a double extension like image.phar.jpg) or that contain a PHAR archive (also disguised as an image), as well as SVG images with script. Applies to the media manager, ESD files, snippet and shopping world import and all other uploads; the plugin installer is excluded.</description>
         </element>
 
         <!-- Modul: JavaScript-Escaping / Module: JavaScript escaping -->
