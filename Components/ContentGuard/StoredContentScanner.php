@@ -33,6 +33,7 @@ final class StoredContentScanner
     public const LABELS = [
         'scan_source_shop_page' => 'Shop page',
         'scan_source_product' => 'Product',
+        'scan_source_product_image' => 'Product image',
         'scan_source_category' => 'Category',
         'scan_source_manufacturer' => 'Manufacturer',
         'scan_source_blog' => 'Blog',
@@ -50,7 +51,8 @@ final class StoredContentScanner
      */
     private const TABLES = [
         'scan_source_shop_page' => ['s_cms_static', ['id', 'description'], ['html']],
-        'scan_source_product' => ['s_articles', ['id', 'name'], ['description_long']],
+        'scan_source_product' => ['s_articles', ['id', 'name'], ['description_long', 'name']],
+        'scan_source_product_image' => ['s_articles_img', ['id', 'articleID'], ['description']],
         'scan_source_category' => ['s_categories', ['id', 'description'], ['cmstext']],
         'scan_source_manufacturer' => ['s_articles_supplier', ['id', 'name'], ['description']],
         'scan_source_blog' => ['s_blog', ['id', 'title'], ['description']],

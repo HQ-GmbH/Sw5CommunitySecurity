@@ -264,6 +264,32 @@
             <tag name="shopware.event_subscriber"/>
         </service>
 
+        <!-- Modul: Schreibweisen-Härtung / Module: Spelling hardening -->
+        <service id="Sw5CommunitySecurity\Components\FieldGuard\SecretConfigMasker"
+                 class="Sw5CommunitySecurity\Components\FieldGuard\SecretConfigMasker"/>
+
+        <service id="Sw5CommunitySecurity\Subscriber\BackendFieldGuardSubscriber"
+                 class="Sw5CommunitySecurity\Subscriber\BackendFieldGuardSubscriber" public="true">
+            <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
+            <argument type="service" id="sw5_community_security.logger"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Sw5CommunitySecurity\Subscriber\BackendConfigExposureSubscriber"
+                 class="Sw5CommunitySecurity\Subscriber\BackendConfigExposureSubscriber" public="true">
+            <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\FieldGuard\SecretConfigMasker"/>
+            <argument type="service" id="sw5_community_security.logger"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Sw5CommunitySecurity\Subscriber\ActionNameNormalizationSubscriber"
+                 class="Sw5CommunitySecurity\Subscriber\ActionNameNormalizationSubscriber" public="true">
+            <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
         <service id="Sw5CommunitySecurity\Commands\TwoFactorResetCommand"
                  class="Sw5CommunitySecurity\Commands\TwoFactorResetCommand" public="true">
             <argument type="service" id="Sw5CommunitySecurity\Components\TwoFactor\TwoFactorLogin"/>
