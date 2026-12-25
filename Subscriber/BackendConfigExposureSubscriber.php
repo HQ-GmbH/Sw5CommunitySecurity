@@ -127,6 +127,10 @@ final class BackendConfigExposureSubscriber implements SubscriberInterface
         }
 
         $view = $args->getSubject()->View();
+        if ($view === null) {
+            return;
+        }
+
         $data = $view->getAssign('data');
         if (!\is_array($data)) {
             return;

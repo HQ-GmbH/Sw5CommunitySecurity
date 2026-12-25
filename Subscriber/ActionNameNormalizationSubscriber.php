@@ -79,7 +79,10 @@ final class ActionNameNormalizationSubscriber implements SubscriberInterface
 
         $controllerName = (string) $request->getControllerName();
         if (RouteName::hasIgnoredCharacters($controllerName)) {
-            $request->setControllerName($dispatcher->formatControllerName($controllerName));
+            $formatted = $dispatcher->formatControllerName($controllerName);
+            if (\is_string($formatted)) {
+                $request->setControllerName($formatted);
+            }
         }
 
         $action = $this->methodName($controller, (string) $dispatcher->getActionMethod($request));
