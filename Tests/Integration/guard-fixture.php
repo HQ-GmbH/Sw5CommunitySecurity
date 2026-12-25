@@ -79,14 +79,15 @@ $connection->insert('s_core_auth_roles', ['name' => FIXTURE_NAME, 'description' 
 $roleId = $connection->lastInsertId();
 $apiKey = bin2hex(random_bytes(20));
 $connection->insert('s_core_auth', [
-    'roleID' => $roleId, 'username' => FIXTURE_NAME, 'password' => password_hash(random_bytes(16), \PASSWORD_BCRYPT), 'encoder' => 'bcrypt',
+    'roleID' => $roleId, 'username' => FIXTURE_NAME, 'password' => password_hash(bin2hex(random_bytes(16)), \PASSWORD_BCRYPT), 'encoder' => 'bcrypt',
     'apiKey' => $apiKey, 'localeID' => 1, 'name' => FIXTURE_NAME, 'email' => 'fixture@example.org', 'active' => 1,
 ]);
 foreach (FIXTURE_CODES as $hash => $type) {
     $connection->insert('s_core_optin', ['type' => $type, 'datum' => $now, 'hash' => $hash, 'data' => serialize([])]);
 }
+// "groups" is a reserved word in MySQL 8.
 $connection->insert('s_campaigns_mailings', [
-    'datum' => $now, 'groups' => '', 'subject' => FIXTURE_NAME, 'sendermail' => 'fixture@example.org', 'sendername' => FIXTURE_NAME,
+    'datum' => $now, '`groups`' => '', 'subject' => FIXTURE_NAME, 'sendermail' => 'fixture@example.org', 'sendername' => FIXTURE_NAME,
     'plaintext' => 0, 'templateID' => 1, 'languageID' => 1, 'status' => 1, 'publish' => 1,
 ]);
 $mailingId = $connection->lastInsertId();
