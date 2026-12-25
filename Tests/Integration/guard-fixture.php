@@ -121,6 +121,8 @@ $readerPassword = bin2hex(random_bytes(16));
 $connection->insert('s_core_auth', [
     'roleID' => $readerRoleId, 'username' => FIXTURE_READER, 'password' => password_hash($readerPassword, \PASSWORD_BCRYPT), 'encoder' => 'bcrypt',
     'localeID' => 1, 'name' => FIXTURE_READER, 'email' => 'reader@example.org', 'active' => 1,
+    // Shopware 5.6 refuses a login without this date.
+    'lockeduntil' => '2020-01-01 00:00:00',
 ]);
 
 $connection->insert('s_core_config_mails', [
