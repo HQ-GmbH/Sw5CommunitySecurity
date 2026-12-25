@@ -32,6 +32,9 @@ final class Finding
     public const RULE_SMARTY_CONST = 'smarty-const';
     public const RULE_INCLUDE_CACHING = 'include-caching';
     public const RULE_SECRET_CONFIG = 'secret-config';
+    public const RULE_ACTION = 'action';
+    public const RULE_SERVER_VALUE = 'server-value';
+    public const RULE_OPEN_TAG = 'open-tag';
 
     /**
      * @readonly

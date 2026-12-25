@@ -260,6 +260,16 @@
             <description lang="en">Confirmation codes from mails are only valid for their purpose. Links to the newsletter in the browser are signed with a secret of the shop; links in newsletters already sent no longer open the browser view. Shopping worlds are only visible while active and within their period. Voucher codes without a pattern and names of new document files are random. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
         </element>
 
+        <!-- Modul: Formulare / Module: Forms -->
+        <element type="boolean">
+            <name>formGuardEnabled</name>
+            <label lang="de">Modul „Formulare“ aktiv</label>
+            <label lang="en">Module "Forms" enabled</label>
+            <value>true</value>
+            <description lang="de">Die Abmeldung vom Newsletter und die Benachrichtigung über verfügbare Artikel antworten immer gleich, egal ob die E-Mail-Adresse eingetragen ist. Die Anmeldung dauert bei unbekannten Adressen ähnlich lange wie bei bekannten. Textfelder, die als Liste gesendet werden, lösen keinen Fehler mehr aus. Der Text zur Newsletter-Abmeldung ist ein Textbaustein (frontend/sw5_community_security/messages). Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</description>
+            <description lang="en">Signing off from the newsletter and the notification about available products always give the same answer, whether the email address is registered or not. The login takes a similar time for unknown addresses as for known ones. Text fields sent as a list no longer cause an error. The text for signing off from the newsletter is a snippet (frontend/sw5_community_security/messages). Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
+        </element>
+
         <!-- Modul: Textausgabe / Module: Text output -->
         <element type="boolean">
             <name>outputEscapeEnabled</name>

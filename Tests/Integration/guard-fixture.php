@@ -19,23 +19,25 @@ declare(strict_types=1);
  *  - "add": writes them and prints them as shell variables.
  *  - "remove": removes exactly these records again.
  *  - "code <hash>": prints 1 if the confirmation code is still stored, else 0.
+ *  - "address": prints how often the newsletter address of the fixture is stored.
  *  - "sign <address> <newsletter>": prints the signed value of a newsletter link.
  *
  * Uses DBAL methods available in Shopware 5.6 (DBAL 2.6) and 5.7 (DBAL 2.13).
  *
- * Usage: php Tests/Integration/guard-fixture.php <shopware-root> add|remove|code <hash>|sign <address> <newsletter>
+ * Usage: php Tests/Integration/guard-fixture.php <shopware-root> add|remove|address|code <hash>|sign <address> <newsletter>
  */
 
 use Sw5CommunitySecurity\Components\LinkGuard\NewsletterLinks;
 use Sw5CommunitySecurity\Components\Secret\InstallationSecret;
 
 const FIXTURE_NAME = 'sw5cs-guard-fixture';
+const FIXTURE_ADDRESS = 'sw5cs-guard-fixture@example.org';
 const FIXTURE_CODES = ['sw5cs-fixture-password' => 'swPassword', 'sw5cs-fixture-newsletter' => 'swNewsletter'];
 
 $mode = $argv[2] ?? '';
-$arguments = ['add' => 3, 'remove' => 3, 'code' => 4, 'sign' => 5];
+$arguments = ['add' => 3, 'remove' => 3, 'address' => 3, 'code' => 4, 'sign' => 5];
 if (!isset($arguments[$mode]) || $argc !== $arguments[$mode] || !is_file($argv[1] . '/autoload.php')) {
-    fwrite(STDERR, "Usage: php guard-fixture.php <shopware-root> add|remove|code <hash>|sign <address> <newsletter>\n");
+    fwrite(STDERR, "Usage: php guard-fixture.php <shopware-root> add|remove|address|code <hash>|sign <address> <newsletter>\n");
     exit(2);
 }
 
@@ -52,6 +54,11 @@ if ($mode === 'code') {
     exit(0);
 }
 
+if ($mode === 'address') {
+    echo (int) $connection->fetchColumn('SELECT COUNT(*) FROM s_campaigns_mailaddresses WHERE email = ?', [FIXTURE_ADDRESS]), \PHP_EOL;
+    exit(0);
+}
+
 if ($mode === 'sign') {
     // The secret is created by the plugin; the service is private, so it is read like the plugin does.
     $secret = hash_hmac('sha256', 'newsletter-link', (string) $connection->fetchColumn('SELECT secret FROM ' . InstallationSecret::TABLE . ' WHERE id = 1'));
@@ -63,6 +70,7 @@ $connection->executeUpdate('DELETE FROM s_core_auth WHERE username = ?', [FIXTUR
 $connection->executeUpdate('DELETE FROM s_core_auth_roles WHERE name = ?', [FIXTURE_NAME]);
 $connection->executeUpdate('DELETE FROM s_campaigns_mailings WHERE subject = ?', [FIXTURE_NAME]);
 $connection->executeUpdate('DELETE FROM s_emotion WHERE name = ?', [FIXTURE_NAME]);
+$connection->executeUpdate('DELETE FROM s_campaigns_mailaddresses WHERE email = ?', [FIXTURE_ADDRESS]);
 $connection->executeUpdate('DELETE FROM s_statistics_search WHERE searchterm LIKE ?', ['%' . FIXTURE_NAME . '%']);
 foreach (array_keys(FIXTURE_CODES) as $hash) {
     $connection->executeUpdate('DELETE FROM s_core_optin WHERE hash = ?', [$hash]);
@@ -91,6 +99,7 @@ $connection->insert('s_campaigns_mailings', [
     'plaintext' => 0, 'templateID' => 1, 'languageID' => 1, 'status' => 1, 'publish' => 1,
 ]);
 $mailingId = $connection->lastInsertId();
+$connection->insert('s_campaigns_mailaddresses', ['customer' => 0, 'groupID' => 1, 'email' => FIXTURE_ADDRESS, 'lastmailing' => 0, 'lastread' => 0]);
 $connection->insert('s_statistics_search', ['datum' => $now, 'searchterm' => '=' . FIXTURE_NAME . '()', 'results' => 0, 'shop_id' => 1]);
 
 $emotions = [];
@@ -104,4 +113,4 @@ foreach (['off' => 0, 'on' => 1] as $name => $active) {
     $emotions[$name] = $connection->lastInsertId();
 }
 
-echo "fixture_user='" . FIXTURE_NAME . "'\nfixture_key='{$apiKey}'\nfixture_mailing='{$mailingId}'\nfixture_emotion_off='{$emotions['off']}'\nfixture_emotion_on='{$emotions['on']}'\n";
+echo "fixture_user='" . FIXTURE_NAME . "'\nfixture_key='{$apiKey}'\nfixture_mailing='{$mailingId}'\nfixture_address='" . FIXTURE_ADDRESS . "'\nfixture_emotion_off='{$emotions['off']}'\nfixture_emotion_on='{$emotions['on']}'\n";

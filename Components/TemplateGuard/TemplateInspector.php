@@ -35,6 +35,10 @@ namespace Sw5CommunitySecurity\Components\TemplateGuard;
  * - {config name=…} and $sConfig with the name of a password or key: the value
  *                   would be sent with the mail or export; in strict mode the
  *                   name must be written out
+ * - {action}        other areas than the public ones (widgets, frontend)
+ * - $smarty.server and $smarty.env, except plain values of the request
+ *
+ * inspectSnippet() applies further rules to text snippets.
  *
  * Tags are delimited like the Smarty 3.1.12 lexer does it
  * (engine/Library/Smarty/sysplugins/smarty_internal_templatelexer.php:
@@ -67,7 +71,7 @@ final class TemplateInspector
      * identifier character or "(" (a PHP function call such as fetch(), not the
      * tag) keeps the match, so "{fetch|upper …}" is a tag as well.
      */
-    private const TAG_PATTERN = '/\{(extends|fetch|php|include_php|include|math|function|block|insert|config)(?![A-Za-z0-9_(:=])/i';
+    private const TAG_PATTERN = '/\{(extends|fetch|php|include_php|include|math|function|block|insert|config|action)(?![A-Za-z0-9_(:=])/i';
 
     /**
      * Allowed values of {include file=…} in strict mode (after removing the
@@ -101,6 +105,29 @@ final class TemplateInspector
      */
     private const SMARTY_CONST_PATTERN = '/\$smarty(?![A-Za-z0-9_])[\s.\[\]{}\'"]*const(?![A-Za-z0-9_])/i';
     private const SMARTY_CONST_NAME_PATTERN = '/\G\.[A-Za-z_][A-Za-z0-9_]*/';
+
+    /**
+     * $smarty.server and $smarty.env in every index form. Accepted are values
+     * of the request that templates use for links and times.
+     */
+    private const SERVER_VALUE_PATTERN = '/\$smarty(?![A-Za-z0-9_])[\s.\[\]{}\'"]*(?:server|env)(?![A-Za-z0-9_])/i';
+    private const SERVER_VALUE_NAME_PATTERN = '/\G\.(?:HTTP_HOST|SERVER_NAME|SERVER_PORT|HTTPS|REQUEST_SCHEME|REQUEST_METHOD|REQUEST_URI|QUERY_STRING|REQUEST_TIME|HTTP_USER_AGENT|HTTP_REFERER|HTTP_ACCEPT_LANGUAGE)(?![A-Za-z0-9_])/';
+
+    /**
+     * Areas {action} may call: both are open to every visitor anyway.
+     */
+    private const ACTION_MODULE_PATTERN = '/^(?:widgets|frontend)$/i';
+    private const ACTION_CONTROLLER_PATTERN = '/^[A-Za-z0-9_]+$/';
+
+    /**
+     * Static class access in a snippet, also at the start or end of the text.
+     */
+    private const SNIPPET_CLASS_PATTERN = '/::(?=[$A-Za-z_\x80-\xff]|\s*$)|^\s*:(?=[$A-Za-z_\x80-\xff])/';
+
+    /**
+     * Attributes of {include} in a snippet, searched after the first quote.
+     */
+    private const SNIPPET_ATTRIBUTE_PATTERN = '/\s(?:file|caching|cache_lifetime|cache_id|compile_id)\s*=/i';
 
     /**
      * Attributes of {include} that switch on output caching for the sub
@@ -232,11 +259,81 @@ final class TemplateInspector
             }
         }
 
+        if (preg_match_all(self::SERVER_VALUE_PATTERN, $template, $matches, \PREG_OFFSET_CAPTURE) > 0) {
+            foreach ($matches[0] as [$match, $offset]) {
+                if ($match !== '$smarty.server' || preg_match(self::SERVER_VALUE_NAME_PATTERN, $template, $name, 0, $offset + \strlen($match)) !== 1) {
+                    $findings[] = new Finding(Finding::RULE_SERVER_VALUE, $this->shorten($match));
+                }
+            }
+        }
+
         foreach ($this->findStaticClassAccess($template) as $tag) {
             $findings[] = new Finding(Finding::RULE_STATIC_CLASS, $this->shorten($tag));
         }
 
         return $findings;
+    }
+
+    /**
+     * Rules for text snippets, which are used at many places of templates: in
+     * addition to the general rules, a text has to be complete in itself.
+     * Backticks and quotes in the text are accepted.
+     *
+     * @return list<Finding>
+     */
+    public function inspectSnippet(string $text, bool $strict = true): array
+    {
+        $findings = $this->inspect($text, $strict);
+
+        if (preg_match(self::SNIPPET_CLASS_PATTERN, $text) === 1) {
+            $findings[] = new Finding(Finding::RULE_STATIC_CLASS, '::');
+        }
+        $plainText = $this->textOutsideTags($text);
+        if ($plainText === null) {
+            $findings[] = new Finding(Finding::RULE_OPEN_TAG, '');
+        } elseif (preg_match(self::SNIPPET_ATTRIBUTE_PATTERN, (string) substr($plainText, strcspn($plainText, '"\''))) === 1) {
+            $findings[] = new Finding(Finding::RULE_INCLUDE_FILE, '');
+        }
+
+        return $findings;
+    }
+
+    /**
+     * The text with a space in place of every tag, or null if a tag is not
+     * closed. {literal} sections and comments are read as code.
+     */
+    private function textOutsideTags(string $text): ?string
+    {
+        if (substr($text, -1) === '{') {
+            return null;
+        }
+
+        $budget = \PHP_INT_MAX;
+        $plainText = '';
+        $copied = 0;
+        $position = 0;
+        while (($start = strpos($text, '{', $position)) !== false) {
+            $position = $start + 1;
+            if (!$this->startsTag($text, $start)) {
+                continue;
+            }
+            if ($text[$start + 1] === '*') {
+                if (strpos($text, '*}', $start + 2) === false) {
+                    return null;
+                }
+                continue;
+            }
+
+            [$tag, , , $isClosed] = $this->lexTag($text, $start, $budget);
+            if (!$isClosed) {
+                return null;
+            }
+            $position = $start + \strlen($tag);
+            $plainText .= substr($text, $copied, $start - $copied) . ' ';
+            $copied = $position;
+        }
+
+        return $plainText . substr($text, $copied);
     }
 
     /**
@@ -359,6 +456,12 @@ final class TemplateInspector
                 return $closed && $this->hasValidAttribute($tagName, $tag, $top, 'file', self::INCLUDE_FILE_PATTERNS, true)
                     ? null
                     : new Finding(Finding::RULE_INCLUDE_FILE, $this->shorten($tag));
+            case 'action':
+                return $closed
+                    && $this->hasPlainAttribute($tag, $top, 'module', self::ACTION_MODULE_PATTERN)
+                    && $this->hasPlainAttribute($tag, $top, 'controller', self::ACTION_CONTROLLER_PATTERN)
+                    ? null
+                    : new Finding(Finding::RULE_ACTION, $this->shorten($tag));
             case 'math':
                 return $closed && $this->hasValidAttribute($tagName, $tag, $top, 'equation', [self::MATH_EQUATION_PATTERN], false)
                     ? null
@@ -409,12 +512,25 @@ final class TemplateInspector
      */
     private function hasValidName(string $tagName, string $tag, string $top, string $pattern): bool
     {
+        return $this->matchesPlainValue($tagName, $tag, $top, 'name', $pattern, true);
+    }
+
+    /**
+     * True if {action} has exactly one attribute $name, written out and matching $pattern.
+     */
+    private function hasPlainAttribute(string $tag, string $top, string $name, string $pattern): bool
+    {
+        return $this->matchesPlainValue('action', $tag, $top, $name, $pattern, false);
+    }
+
+    private function matchesPlainValue(string $tagName, string $tag, string $top, string $attribute, string $pattern, bool $shorthand): bool
+    {
         $attributes = $this->attributes($tagName, $tag, $top);
         if ($attributes === null) {
             return false;
         }
 
-        $found = $this->singleAttribute($attributes, 'name', true);
+        $found = $this->singleAttribute($attributes, $attribute, $shorthand);
         if ($found === null || !$this->endsValue($found[1])) {
             return false;
         }

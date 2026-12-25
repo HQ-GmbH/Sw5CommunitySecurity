@@ -324,6 +324,19 @@ expect_guard_rejection "Smarty check with static class access is rejected"
 backend_post Snippet/createSnippet --data-urlencode "namespace=sw5cs/integration" --data-urlencode "name=marker" \
     --data-urlencode "shopId=1" --data-urlencode "localeId=1" --data-urlencode 'value={extends file="sw5cs-integration-marker.tpl"}'
 expect_guard_rejection "saving a snippet with {extends} is rejected"
+backend_post Snippet/createSnippet --data-urlencode "namespace=sw5cs/integration" --data-urlencode "name=marker" \
+    --data-urlencode "shopId=1" --data-urlencode "localeId=1" --data-urlencode 'value=a" b=Sw5csIntegrationMarker::VALUE c="'
+expect_guard_rejection "saving a snippet with static class access after a quote is rejected"
+backend_post Snippet/createSnippet --data-urlencode "namespace=sw5cs/integration" --data-urlencode "name=marker" \
+    --data-urlencode "shopId=1" --data-urlencode "localeId=1" --data-urlencode 'value=Text {$sw5csIntegrationMarker|cat:"'
+expect_guard_rejection "saving a snippet with an open tag is rejected"
+printf 'namespace;name;de_DE\nsw5cs/integration;marker;"a"" b=Sw5csIntegrationMarker::VALUE"\n' > "${upload_dir}/snippets.csv"
+backend_post Snippet/importSnippet -F "file=@${upload_dir}/snippets.csv"
+expect_guard_rejection "importing a snippet with static class access after a quote is rejected"
+backend_post Mail/verifySmarty --data-urlencode "id=${SW_TEST_MAIL_ID}" --data-urlencode 'value={action module=backend controller=index}'
+expect_guard_rejection "Smarty check with {action} for another area is rejected"
+backend_post Mail/verifySmarty --data-urlencode "id=${SW_TEST_MAIL_ID}" --data-urlencode 'value={$smarty.server.SW5CS_MARKER}'
+expect_guard_rejection "Smarty check with a server value is rejected"
 printf 'namespace;name;de_DE\nsw5cs/integration;marker;{fetch file="sw5cs-integration-marker.txt"}\n' > "${upload_dir}/snippets.csv"
 backend_post Snippet/importSnippet -F "file=@${upload_dir}/snippets.csv"
 expect_guard_rejection "importing snippets with {fetch} is rejected"
@@ -1250,6 +1263,38 @@ signed_hash="$(php "${fixture}" "${shopware_root}" sign 1 "${fixture_mailing}")"
 expect_size content "backend/newsletter/view?campaign=${fixture_mailing}&mailaddress=1&hash=${signed_hash}" "newsletter link with signature is shown"
 expect_size empty "widgets/emotion/index?emotionId=${fixture_emotion_off}&controllerName=index" "inactive shopping world is not delivered"
 expect_size content "widgets/emotion/index?emotionId=${fixture_emotion_on}&controllerName=index" "active shopping world is delivered"
+
+# storefront_form <path> <curl args...>: new session, then the form (XHR requests skip the frontend CSRF check)
+form_jar="$(mktemp)"
+form_page="$(mktemp)"
+storefront_form() {
+    local path="$1"
+    shift
+    : > "${form_jar}"
+    curl -sS --max-time 60 -c "${form_jar}" -b "${form_jar}" -o /dev/null "${base_url}/${path}"
+    curl -sS --max-time 60 -c "${form_jar}" -b "${form_jar}" -o "${form_page}" -w '%{http_code}' -H 'X-Requested-With: XMLHttpRequest' "$@" "${base_url}/${path}"
+}
+for address in "${fixture_address}" "unknown-${fixture_address}"; do
+    status="$(storefront_form newsletter --data-urlencode "newsletter=${address}" --data 'subscribeToNewsletter=-1')"
+    if [[ "${status}" != "200" ]] || ! grep -qE 'Falls diese E-Mail-Adresse eingetragen war|If this email address was registered' "${form_page}"; then
+        echo "FAIL: signing off from the newsletter gives another answer (HTTP ${status})" >&2
+        exit 1
+    fi
+done
+if [[ "$(php "${fixture}" "${shopware_root}" address)" != "0" ]]; then
+    echo "FAIL: the address is still registered for the newsletter" >&2
+    exit 1
+fi
+echo "  ok: signing off from the newsletter gives the same answer for known and unknown addresses"
+for form in 'account/login|email[]=a&password[]=b' 'newsletter|newsletter[]=a&subscribeToNewsletter=-1' 'account/password|email[]=a'; do
+    status="$(storefront_form "${form%%|*}" --data "${form#*|}")"
+    if [[ "${status}" != "200" ]]; then
+        echo "FAIL: ${form%%|*} with a list in a text field: expected HTTP 200, got ${status}" >&2
+        exit 1
+    fi
+done
+echo "  ok: lists in text fields of forms cause no error"
+rm -f "${form_jar}" "${form_page}"
 
 backend_login
 printf '<svg xmlns="http://www.w3.org/2000/svg"><script>/* marker */</script></svg>' > "${upload_dir}/sw5cs-marker.svg"
