@@ -9,6 +9,8 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+## [0.4.13] - 2026-12-25
+
 ### Sicherheit
 - Neues Modul „Schreibweisen-Härtung“ (Option `spellingGuardEnabled`, standardmäßig an): Backend- und REST-API-Anfragen werden auf eine einheitliche Schreibweise von Feld- und Aktionsnamen gebracht, bevor Shopware sie verarbeitet. Abweichend geschriebene Feldnamen erreichen so keine geschützten Felder mehr, Aktionsnamen werden vor der Verarbeitung normalisiert, und `Config/getForm` gibt Werte geschützter Grundeinstellungen nur noch an Konten mit Schreibrecht aus. Gefunden und behoben bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de
 - Inhaltsprüfung: prüft jetzt zusätzlich den Artikelnamen und die Beschreibung von Artikelbildern, beim Speichern und beim Scan bestehender Inhalte (`bin/console sw5cs:content-guard:scan`). Diese Klartextfelder werden an einzelnen Stellen der Storefront als HTML ausgegeben; gespeichertes Skript wird dort abgelehnt, gewöhnliche Namen bleiben unverändert. Ebenfalls bei der Entwicklung von nuevo5 gefunden. www.nuevo5.de

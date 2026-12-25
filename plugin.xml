@@ -4,7 +4,7 @@
     <label lang="de">Community Security Guard</label>
     <label lang="en">Community Security Guard</label>
 
-    <version>0.4.12</version>
+    <version>0.4.13</version>
     <copyright>(c) HQ GmbH</copyright>
     <license>GPL-3.0-only</license>
     <link>https://www.hqgmbh.de/shopware-5-community-security-guard/?utm_source=shopware-plugin-manager&amp;utm_medium=referral&amp;utm_campaign=community-security-guard</link>
@@ -12,6 +12,11 @@
 
     <description lang="de">Open-Source-Security-Plugin für Shopware 5.6.10 und 5.7.19+ mit modularem Aufbau, ohne Core-Eingriffe. Enthaltene Module: HTTP-Security-Header, Template-Guard, Inhaltsprüfung, Request-Härtung, Upload-Härtung, JavaScript-Escaping, Kunden-Sessions, Backend-Konten (Zwei-Faktor-Anmeldung, Passwortregeln), Seiten-Cache, Schreibweisen-Härtung, Sicherheits-Check. Von der HQ GmbH initiiertes und derzeit betreutes, unabhängiges Open-Source-Projekt, offen für Beiträge aus der Community; unentgeltlich und kein Produkt der shopware AG. Über nuevo5: die Weiterentwicklung von Shopware 5 durch die HQ GmbH, www.nuevo5.de.</description>
     <description lang="en">Open-source security plugin for Shopware 5.6.10 and 5.7.19+ with a modular design and no core modifications. Included modules: HTTP security headers, template guard, content check, request hardening, upload hardening, JavaScript escaping, customer sessions, backend accounts (two-factor login, password rules), page cache, spelling hardening, security check. Independent open-source project initiated and currently maintained by HQ GmbH, open to community contributions; free of charge and not a shopware AG product. About nuevo5: the further development of Shopware 5 by HQ GmbH, www.nuevo5.de.</description>
+
+    <changelog version="0.4.13">
+        <changes lang="de">Sicherheit: Neues Modul „Schreibweisen-Härtung“ (Option spellingGuardEnabled, standardmäßig an): Backend- und REST-API-Anfragen werden auf eine einheitliche Schreibweise von Feld- und Aktionsnamen gebracht, bevor Shopware sie verarbeitet. Abweichend geschriebene Feldnamen erreichen so keine geschützten Felder mehr, Aktionsnamen werden vor der Verarbeitung normalisiert, und Config/getForm gibt Werte geschützter Grundeinstellungen nur noch an Konten mit Schreibrecht aus. Die Inhaltsprüfung deckt zusätzlich den Artikelnamen und die Beschreibung von Artikelbildern ab, die an einzelnen Stellen der Storefront als HTML ausgegeben werden; gespeichertes Skript wird abgelehnt, gewöhnlicher Text bleibt unverändert. Gefunden und behoben bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</changes>
+        <changes lang="en">Security: new module “Spelling hardening” (option spellingGuardEnabled, on by default): backend and REST API requests are brought to a uniform spelling of field and action names before Shopware processes them. Differently spelled field names no longer reach protected fields, action names are normalised before processing, and Config/getForm only returns the values of protected basic settings to accounts with write permission. The content check additionally covers the article name and the description of product images, which single points of the storefront output as HTML; stored script is rejected, ordinary text stays unchanged. Found and fixed during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</changes>
+    </changelog>
 
     <changelog version="0.4.12">
         <changes lang="de">Sicherheit: Neues Modul „Seiten-Cache“ (standardmäßig an). Shopwares HTTP-Cache speichert Seiten und Blöcke mit Angaben eines einzelnen Besuchers und individuellen Preisen nicht mehr für andere Besucher. Beim Aktivieren und Aktualisieren wird der HTTP-Cache geleert. Gefunden und behoben bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</changes>
