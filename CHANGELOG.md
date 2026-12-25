@@ -9,6 +9,29 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+## [0.4.14] - 2026-12-25
+
+### Sicherheit
+- Neues Modul „REST-API-Härtung“ (Option `apiGuardEnabled`, standardmäßig an): Zugriffe über die REST-API brauchen für weitere Ressourcen die gleichen Rechte wie im Backend. Antworten enthalten keine Anmeldedaten von Kunden und keine internen Fehlerangaben.
+- Neues Modul „Links und Codes“ (Option `linkGuardEnabled`, standardmäßig an): Bestätigungscodes gelten nur für ihren Zweck, Newsletter-Links im Browser sind mit einem Geheimwert des Shops unterschrieben, Einkaufswelten sind nur sichtbar, solange sie aktiv und in ihrem Zeitraum sind. Gutscheincodes ohne Muster, Namen neuer Belegdateien sowie im Backend erzeugte Passwörter und Schlüssel sind zufällig.
+- Neues Modul „Textausgabe“ (Option `outputEscapeEnabled`, standardmäßig an): Texte von Kunden und Autoren werden in Belegen, im Shop, in der Bestellmail und in der Backend-Suche als Text ausgegeben, auch in angepassten Vorlagen. Das gilt auch für Werte aus Formularen und Filtern.
+- Neues Modul „CSV-Exporte“ (Option `csvGuardEnabled`, standardmäßig an): Zellen, die eine Tabellenkalkulation als Formel ausführen würde, werden in den Exporten von Auswertungen, Partnern und Gutscheinen als Text gekennzeichnet.
+- Upload-Härtung: lehnt SVG-Bilder mit Skript ab.
+- Template-Guard: lehnt Vorlagen ab, die geheime Einstellungen wie das Passwort des Mailservers ausgeben.
+- Inhaltsprüfung: prüft zusätzlich Namen und Titel von Herstellern, Blog-Artikeln, Schlagwörtern, Eigenschaften, Medien, Bewertungen und Backend-Benutzern sowie Einträge von Inhaltstypen, auch im Scan bestehender Inhalte.
+- Backend-Ausgabe: Hersteller, Prämienartikel, Partnerauswahl, Auswahl- und Suchfelder, Seriennummern, Mail-Protokoll, Bestellverlauf und HTML-Elemente der Einkaufswelten werden sicher dargestellt.
+- Seiten-Cache: Das Cookie der Kundengruppe enthält zusätzlich einen Geheimwert des Shops.
+
+Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de
+
+### Hinweise zum Update
+- Hat ein API-Benutzer eine eingeschränkte Rolle, braucht sie jetzt auch für Adressen, Übersetzungen, Medien, Varianten, Hersteller, Zahlungsarten, Eigenschaften, Einstellungen und den Cache die passenden Rechte. Fehlt eines, antwortet die API mit 403; das Protokoll des Plugins nennt Ressource und Recht. Administratoren sind nicht betroffen.
+- Schnittstellen, die Passwort-Hashes von Kunden über die REST-API lesen (z. B. für einen Umzug), brauchen die Einstellung `apiGuardEnabled` = „Nein“, solange sie laufen.
+- Links „Im Browser ansehen“ in bereits versendeten Newslettern öffnen die Ansicht nicht mehr. Neue Newsletter sind nicht betroffen.
+
+### Tests
+- Unit-Tests für alle neuen Module und Regeln; Integrationstest mit neuem Abschnitt zu REST-API-Rechten, Links und Codes, SVG-Upload, geheimen Einstellungen und CSV-Export.
+
 ## [0.4.13] - 2026-12-25
 
 ### Sicherheit

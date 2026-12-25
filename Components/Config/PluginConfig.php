@@ -146,6 +146,26 @@ final class PluginConfig
     /**
      * @readonly
      */
+    public bool $apiGuardEnabled;
+
+    /**
+     * @readonly
+     */
+    public bool $linkGuardEnabled;
+
+    /**
+     * @readonly
+     */
+    public bool $outputEscapeEnabled;
+
+    /**
+     * @readonly
+     */
+    public bool $csvGuardEnabled;
+
+    /**
+     * @readonly
+     */
     public bool $uploadGuardEnabled;
 
     /**
@@ -224,7 +244,7 @@ final class PluginConfig
     /**
      * @param self::OFF|self::CSP_MODE_REPORT_ONLY|self::CSP_MODE_ENFORCE $cspMode
      */
-    private function __construct(bool $securityHeadersEnabled, bool $securityHeadersInBackend, bool $xContentTypeOptions, string $xFrameOptions, string $referrerPolicy, int $hstsMaxAge, bool $hstsIncludeSubDomains, bool $templateGuardEnabled, bool $templateGuardStrictIncludeMath, bool $uploadGuardEnabled, bool $javaScriptEscapeEnabled, bool $protectionFilesAutoRestore, bool $customerSessionSingleLogin, string $customerSessionCookieSameSite, bool $backendTwoFactorEnabled, bool $backendPasswordPolicyEnabled, int $backendPasswordMinLength, string $cspMode, ?string $cspFrontendPolicy, ?string $cspBackendPolicy, ?string $cspReportUri, ?string $permissionsPolicy, string $apiAllowedAddresses, bool $contentGuardEnabled, bool $requestGuardEnabled, bool $storefrontPostOnlyEnabled, bool $pageCacheGuardEnabled, bool $spellingGuardEnabled)
+    private function __construct(bool $securityHeadersEnabled, bool $securityHeadersInBackend, bool $xContentTypeOptions, string $xFrameOptions, string $referrerPolicy, int $hstsMaxAge, bool $hstsIncludeSubDomains, bool $templateGuardEnabled, bool $templateGuardStrictIncludeMath, bool $uploadGuardEnabled, bool $javaScriptEscapeEnabled, bool $protectionFilesAutoRestore, bool $customerSessionSingleLogin, string $customerSessionCookieSameSite, bool $backendTwoFactorEnabled, bool $backendPasswordPolicyEnabled, int $backendPasswordMinLength, string $cspMode, ?string $cspFrontendPolicy, ?string $cspBackendPolicy, ?string $cspReportUri, ?string $permissionsPolicy, string $apiAllowedAddresses, bool $contentGuardEnabled, bool $requestGuardEnabled, bool $storefrontPostOnlyEnabled, bool $pageCacheGuardEnabled, bool $spellingGuardEnabled, bool $apiGuardEnabled, bool $linkGuardEnabled, bool $outputEscapeEnabled, bool $csvGuardEnabled)
     {
         $this->securityHeadersEnabled = $securityHeadersEnabled;
         $this->securityHeadersInBackend = $securityHeadersInBackend;
@@ -254,6 +274,10 @@ final class PluginConfig
         $this->storefrontPostOnlyEnabled = $storefrontPostOnlyEnabled;
         $this->pageCacheGuardEnabled = $pageCacheGuardEnabled;
         $this->spellingGuardEnabled = $spellingGuardEnabled;
+        $this->apiGuardEnabled = $apiGuardEnabled;
+        $this->linkGuardEnabled = $linkGuardEnabled;
+        $this->outputEscapeEnabled = $outputEscapeEnabled;
+        $this->csvGuardEnabled = $csvGuardEnabled;
     }
 
     /**
@@ -290,6 +314,10 @@ final class PluginConfig
             self::toBool($raw['storefrontPostOnlyEnabled'] ?? null, false),
             self::toBool($raw['pageCacheGuardEnabled'] ?? null, true),
             self::toBool($raw['spellingGuardEnabled'] ?? null, true),
+            self::toBool($raw['apiGuardEnabled'] ?? null, true),
+            self::toBool($raw['linkGuardEnabled'] ?? null, true),
+            self::toBool($raw['outputEscapeEnabled'] ?? null, true),
+            self::toBool($raw['csvGuardEnabled'] ?? null, true),
         );
     }
 

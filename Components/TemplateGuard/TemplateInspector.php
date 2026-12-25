@@ -32,6 +32,9 @@ namespace Sw5CommunitySecurity\Components\TemplateGuard;
  *                   template with output caching, whose {nocache} sections
  *                   are evaluated without escaping (GHSA-4qj8-vmh5-pr46)
  * - Class::member   static class access (CVE-2021-21408)
+ * - {config name=…} and $sConfig with the name of a password or key: the value
+ *                   would be sent with the mail or export; in strict mode the
+ *                   name must be written out
  *
  * Tags are delimited like the Smarty 3.1.12 lexer does it
  * (engine/Library/Smarty/sysplugins/smarty_internal_templatelexer.php:
@@ -64,7 +67,7 @@ final class TemplateInspector
      * identifier character or "(" (a PHP function call such as fetch(), not the
      * tag) keeps the match, so "{fetch|upper …}" is a tag as well.
      */
-    private const TAG_PATTERN = '/\{(extends|fetch|php|include_php|include|math|function|block|insert)(?![A-Za-z0-9_(:=])/i';
+    private const TAG_PATTERN = '/\{(extends|fetch|php|include_php|include|math|function|block|insert|config)(?![A-Za-z0-9_(:=])/i';
 
     /**
      * Allowed values of {include file=…} in strict mode (after removing the
@@ -107,6 +110,22 @@ final class TemplateInspector
     private const INCLUDE_CACHING_PATTERN = '/\s(?:caching|cache_lifetime|cache_id)(?![A-Za-z0-9_\-:])/i';
     private const FUNCTION_NAME_PATTERN = '/^[A-Za-z_][A-Za-z0-9_]*$/';
     private const BLOCK_NAME_PATTERN = '/^[A-Za-z0-9_.\-]+$/';
+
+    /**
+     * Words in the names of secret settings, compared in lower case without
+     * separators, and names that contain such a word but are not secret.
+     */
+    private const SECRET_CONFIG_PATTERN = '/password|passwort|passwd|secret|token|passphrase|apikey|accesskey|privatekey|esdkey|smtppass/';
+    private const HARMLESS_CONFIG_PATTERN = '/minpassword|accountpasswordcheck|defaultpasswordencoder|doublepasswordvalidation|passwordresetcaptcha/';
+    private const CONFIG_NAME_PATTERN = '/^[A-Za-z0-9_.:\-]+$/';
+
+    /**
+     * Settings as a variable. A literal index ($sConfig.name, $sConfig['name'])
+     * is the only accepted form in strict mode; the whole variable could be
+     * copied or output.
+     */
+    private const CONFIG_VARIABLE_PATTERN = '/\$(s?)config(?![A-Za-z0-9_])(\s*(?:\.|\[|->)\s*[^}|\s]*)?/i';
+    private const CONFIG_INDEX_PATTERN = '/^(?:\.[A-Za-z0-9_]+(?![A-Za-z0-9_${`])|\[(["\'])[A-Za-z0-9_]+\1\])/';
 
     /**
      * Unquoted names: Smarty reads anything beyond a plain identifier as an expression.
@@ -170,6 +189,12 @@ final class TemplateInspector
                     $findings[] = new Finding(Finding::RULE_INCLUDE_CACHING, $this->shorten($lexed[0]));
                 }
 
+                if ($tagName === 'config') {
+                    if (self::isSecretSetting($lexed[0]) || ($strict && !($lexed[3] && $this->hasValidName($tagName, $lexed[0], $lexed[2], self::CONFIG_NAME_PATTERN)))) {
+                        $findings[] = new Finding(Finding::RULE_SECRET_CONFIG, $this->shorten($lexed[0]));
+                    }
+                }
+
                 $finding = $strict || $tagName !== 'include' ? $this->checkTag($tagName, $lexed) : null;
                 if ($finding !== null) {
                     $findings[] = $finding;
@@ -197,11 +222,31 @@ final class TemplateInspector
             }
         }
 
+        if (preg_match_all(self::CONFIG_VARIABLE_PATTERN, $template, $matches, \PREG_SET_ORDER) > 0) {
+            foreach ($matches as $match) {
+                $index = $match[2] ?? '';
+                if (self::isSecretSetting($index)
+                    || ($strict && $match[1] !== '' && preg_match(self::CONFIG_INDEX_PATTERN, $index) !== 1)) {
+                    $findings[] = new Finding(Finding::RULE_SECRET_CONFIG, $this->shorten($match[0]));
+                }
+            }
+        }
+
         foreach ($this->findStaticClassAccess($template) as $tag) {
             $findings[] = new Finding(Finding::RULE_STATIC_CLASS, $this->shorten($tag));
         }
 
         return $findings;
+    }
+
+    /**
+     * Shopware ignores the case of setting names.
+     */
+    private static function isSecretSetting(string $text): bool
+    {
+        $name = preg_replace('/[^a-z0-9]/', '', strtolower($text)) ?? '';
+
+        return preg_match(self::SECRET_CONFIG_PATTERN, preg_replace(self::HARMLESS_CONFIG_PATTERN, '', $name) ?? $name) === 1;
     }
 
     /**

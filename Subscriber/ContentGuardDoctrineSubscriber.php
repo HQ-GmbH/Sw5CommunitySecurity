@@ -25,11 +25,17 @@ use Shopware\Models\Article\Image;
 use Shopware\Models\Article\Supplier;
 use Shopware\Models\Article\Vote;
 use Shopware\Models\Blog\Blog;
+use Shopware\Models\Blog\Tag as BlogTag;
 use Shopware\Models\Category\Category;
 use Shopware\Models\Emotion\Data as EmotionData;
 use Shopware\Models\Form\Form;
+use Shopware\Models\Media\Media;
 use Shopware\Models\Newsletter\ContainerType\Text as NewsletterText;
+use Shopware\Models\Property\Group as PropertyGroup;
+use Shopware\Models\Property\Option as PropertyOption;
+use Shopware\Models\Property\Value as PropertyValue;
 use Shopware\Models\Site\Site;
+use Shopware\Models\User\User;
 use Sw5CommunitySecurity\Components\Config\PluginConfigProvider;
 use Sw5CommunitySecurity\Components\ContentGuard\ContentGuard;
 use Sw5CommunitySecurity\Components\ContentGuard\HtmlInspector;
@@ -44,9 +50,10 @@ use Throwable;
  * script when an entity is persisted or updated. Covers the backend, the REST
  * API and other plugins, because they all save these models via Doctrine.
  *
- * Besides the TinyMCE (HTML) fields it also checks two plain-text fields that
- * storefront scripts output as HTML via jQuery .html(): the article name and
- * the article image description. They should never contain markup, so only
+ * Besides the TinyMCE (HTML) fields it also checks plain-text fields that
+ * templates or scripts output as HTML: names, titles and descriptions of
+ * products, images, manufacturers, blog articles, tags, properties, media,
+ * reviews and backend users. They should never contain markup, so only
  * script is rejected and ordinary names pass unchanged.
  *
  * Registered as Doctrine event subscriber (DI tag "doctrine.event_subscriber",
@@ -168,13 +175,28 @@ final class ContentGuardDoctrineSubscriber implements EventSubscriber
             case $entity instanceof Category:
                 return ['cmsText' => $entity->getCmsText()];
             case $entity instanceof Supplier:
-                return ['description' => $entity->getDescription()];
+                return ['description' => $entity->getDescription(), 'name' => $entity->getName()];
             case $entity instanceof Blog:
-                return ['description' => $entity->getDescription()];
+                return ['description' => $entity->getDescription(), 'title' => $entity->getTitle()];
+            case $entity instanceof BlogTag:
+            case $entity instanceof PropertyGroup:
+            case $entity instanceof PropertyOption:
+                return ['name' => $entity->getName()];
+            case $entity instanceof PropertyValue:
+                return ['value' => $entity->getValue()];
+            case $entity instanceof Media:
+                return ['name' => $entity->getName(), 'description' => $entity->getDescription()];
+            case $entity instanceof User:
+                return ['name' => $entity->getName()];
             case $entity instanceof Form:
                 return ['text' => $entity->getText(), 'text2' => $entity->getText2()];
             case $entity instanceof Vote:
-                return ['answer' => $entity->getAnswer()];
+                return [
+                    'answer' => $entity->getAnswer(),
+                    'name' => $entity->getName(),
+                    'headline' => $entity->getHeadline(),
+                    'comment' => $entity->getComment(),
+                ];
             case $entity instanceof NewsletterText:
                 return ['content' => $entity->getContent()];
             case $entity instanceof EmotionData:

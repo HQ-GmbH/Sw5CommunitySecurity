@@ -491,24 +491,26 @@
     secureColumnMethod('Shopware.apps.Notification.view.notification.Customer', 'getColumns', ['mail', 'name']);
     secureColumnMethod('Shopware.apps.NewsletterManager.view.tabs.Recipients', 'getColumns', ['address.email']);
     secureColumnMethod('Shopware.apps.Voucher.view.code.List', 'getColumns', ['code', 'number', 'firstName', 'lastName']);
-    onClass('Shopware.apps.Customer.view.customer_stream.Listing', function (prototype) {
-        wrap(prototype, 'nameRenderer', function (original) {
-            // Cell with encoded values; the tooltip (data-qtip) with values
-            // encoded twice, built by the same original renderer.
-            return function (value, metaData, record) {
-                var args = Array.prototype.slice.call(arguments), tooltip = {}, result;
-                args[0] = encode(value);
-                args[2] = encodedRecord(record);
-                result = original.apply(this, args);
-                if (metaData && record && typeof record.get === 'function') {
-                    args[0] = encodeAttribute(value);
-                    args[1] = tooltip;
-                    args[2] = encodedRecord(encodedRecord(record));
-                    original.apply(this, args);
-                    metaData.tdAttr = tooltip.tdAttr;
-                }
-                return result;
-            };
+    Ext.each(['Shopware.apps.Customer.view.customer_stream.Listing', 'Shopware.form.field.CustomerStreamGrid'], function (className) {
+        onClass(className, function (prototype) {
+            wrap(prototype, 'nameRenderer', function (original) {
+                // Cell with encoded values; the tooltip (data-qtip) with values
+                // encoded twice, built by the same original renderer.
+                return function (value, metaData, record) {
+                    var args = Array.prototype.slice.call(arguments), tooltip = {}, result;
+                    args[0] = encode(value);
+                    args[2] = encodedRecord(record);
+                    result = original.apply(this, args);
+                    if (metaData && record && typeof record.get === 'function') {
+                        args[0] = encodeAttribute(value);
+                        args[1] = tooltip;
+                        args[2] = encodedRecord(encodedRecord(record));
+                        original.apply(this, args);
+                        metaData.tdAttr = tooltip.tdAttr;
+                    }
+                    return result;
+                };
+            });
         });
     });
 
@@ -521,6 +523,206 @@
             };
         });
     });
+
+    // Buttons of the open windows: show the text of the window title (HTML).
+    // The class is a singleton, so its instance is wrapped.
+    Ext.ClassManager.onCreated(function () {
+        var manager = Ext.ClassManager.get('Enlight.app.WindowManagement');
+        if (!manager) {
+            return;
+        }
+        wrap(manager, 'addItem', function (original) {
+            // The original encodes the text itself.
+            return function (text) {
+                var args = Array.prototype.slice.call(arguments);
+                args[0] = typeof text === 'string' ? Ext.String.getText(text) : text;
+                return original.apply(this, args);
+            };
+        });
+    }, null, 'Enlight.app.WindowManagement');
+    onClass('Enlight.app.Window', function (prototype) {
+        wrap(prototype, 'setTitle', function (original) {
+            return function (title) {
+                var button = this.footerButton ? this._toolbarBtn : null;
+                if (!button || typeof title !== 'string') {
+                    return original.apply(this, arguments);
+                }
+                this._toolbarBtn = null;
+                try {
+                    return original.apply(this, arguments);
+                } finally {
+                    this._toolbarBtn = button;
+                    button.setText(encode(Ext.String.getText(title)));
+                }
+            };
+        });
+    });
+
+    // Manufacturers, premium products, partners, shopping worlds.
+    encodeRecordFor('Shopware.apps.Supplier.view.main.List', 'nameColumn');
+    onClass('Shopware.apps.Supplier.view.main.List', function (prototype) {
+        wrap(prototype, 'urlColumn', function (original) {
+            // Only web addresses become links.
+            return function (value) {
+                return /^\s*(?:https?:)?\/\//i.test(value) || !/^[^\/?#]*:/.test(value)
+                    ? original.call(this, encode(value))
+                    : encode(value);
+            };
+        });
+    });
+    onClass('Shopware.apps.Supplier.view.main.Edit', function (prototype) {
+        wrap(prototype, 'initComponent', function (original) {
+            // The original first reads the name for the window title (HTML);
+            // the form reads the unchanged record afterwards.
+            return function () {
+                var record = this.record, get = record ? record.get : null;
+                if (typeof get !== 'function') {
+                    return original.apply(this, arguments);
+                }
+                record.get = function (name) {
+                    if (name === 'name') {
+                        delete record.get;
+                        return encode(get.apply(record, arguments));
+                    }
+                    return get.apply(record, arguments);
+                };
+                try {
+                    return original.apply(this, arguments);
+                } finally {
+                    delete record.get;
+                }
+            };
+        });
+    });
+    onClass('Shopware.apps.Supplier.view.main.Detail', function (prototype) {
+        wrap(prototype, 'getTemplate', function (original) {
+            // The description is HTML from the editor; all other fields are text.
+            return function () {
+                var template = original.apply(this, arguments);
+                return Ext.isArray(template) ? template.map(function (line) {
+                    return typeof line === 'string' ? line.replace(/\{(image|name|link)\}/g, '{$1:htmlEncode}') : line;
+                }) : template;
+            };
+        });
+    });
+    encodeRecordFor('Shopware.apps.Premium.view.premium.List', 'renderSubShop');
+    onClass('Shopware.apps.Premium.view.premium.List', function (prototype) {
+        wrap(prototype, 'nameColumn', function (original) {
+            // The original reads the order number from record.data.
+            return function (value, metaData, record) {
+                var copy = record;
+                if (record && record.data) {
+                    copy = Object.create(record);
+                    copy.data = Ext.apply({}, { orderNumber: encode(record.data.orderNumber) }, record.data);
+                }
+                return original.call(this, encode(value), metaData, copy);
+            };
+        });
+    });
+    onClass('Shopware.form.field.PartnerSingleSelection', function (prototype) {
+        wrap(prototype, 'getComboConfig', function (original) {
+            return function () {
+                var config = original.apply(this, arguments);
+                if (config) {
+                    config.tpl = safeTemplate(config.tpl);
+                }
+                return config;
+            };
+        });
+    });
+    onClass('Shopware.apps.Emotion.view.detail.elements.Html', function (prototype) {
+        wrap(prototype, 'createPreview', function (original) {
+            // HTML of the shopping world: shown in a frame that runs no script.
+            return function () {
+                var preview = original.apply(this, arguments);
+                return preview
+                    ? '<iframe sandbox="" tabindex="-1" style="border:0;width:100%;height:100%;pointer-events:none" srcdoc="' + encode(preview) + '"></iframe>'
+                    : preview;
+            };
+        });
+    });
+
+    // Selected entries of fields with several values, search fields, serial
+    // numbers, e-mail log, order history.
+    onClass('Ext.ux.form.field.BoxSelect', function (prototype) {
+        wrap(prototype, 'getMultiSelectItemMarkup', function (original) {
+            // The original builds the markup from the data of the selected
+            // records; during the call it receives encoded copies. The field
+            // with the value stays as it is, the original compares it.
+            return function () {
+                var me = this, store = me.valueStore, getRange = store ? store.getRange : null;
+                if (typeof getRange !== 'function') {
+                    return original.apply(me, arguments);
+                }
+                store.getRange = function () {
+                    return Ext.Array.map(getRange.apply(store, arguments), function (record) {
+                        var data = {};
+                        Ext.Object.each(record.data, function (key, value) {
+                            data[key] = key === me.valueField && key !== me.displayField ? value : encode(value);
+                        });
+                        return { data: data };
+                    });
+                };
+                try {
+                    return original.apply(me, arguments);
+                } finally {
+                    delete store.getRange;
+                }
+            };
+        });
+    });
+    onClass('Shopware.form.field.Search', function (prototype) {
+        wrap(prototype, 'createSearchComboListConfig', function (original) {
+            return function () {
+                var config = original.apply(this, arguments);
+                if (config && typeof config.getInnerTpl === 'string') {
+                    config.getInnerTpl = config.getInnerTpl
+                        .replace(/\{name\}/g, '{name:htmlEncode}')
+                        .replace('{[Ext.util.Format.ellipsis(values.description, 150)]}', '{[Ext.String.htmlEncode(Ext.util.Format.ellipsis(values.description, 150))]}');
+                }
+                return config;
+            };
+        });
+    });
+    encodeRecordFor('Shopware.apps.Article.view.esd.Serials', 'assignedCustomerColumnRenderer');
+    encodeRecordFor('Shopware.apps.Order.view.detail.OrderHistory', 'userColumn');
+    onClass('Shopware.apps.MailLog.view.list.MailLog', function (prototype) {
+        wrap(prototype, 'contactColumnRenderer', function (original) {
+            return function (contacts) {
+                return original.call(this, Ext.isArray(contacts) ? contacts.map(function (contact) {
+                    return Ext.apply({}, { mailAddress: encode(contact.mailAddress) }, contact);
+                }) : encode(contacts));
+            };
+        });
+    });
+
+    // Passwords, API keys and export addresses: the original functions use
+    // Math.random(). During their call it is replaced by the cryptographic
+    // random generator of the browser.
+    var secureRandom = function (className, method) {
+        var crypto = window.crypto || window.msCrypto;
+        if (!crypto || typeof crypto.getRandomValues !== 'function') {
+            return;
+        }
+        onClass(className, function (prototype) {
+            wrap(prototype, method, function (original) {
+                return function () {
+                    var random = Math.random;
+                    Math.random = function () {
+                        return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+                    };
+                    try {
+                        return original.apply(this, arguments);
+                    } finally {
+                        Math.random = random;
+                    }
+                };
+            });
+        });
+    };
+    secureRandom('Shopware.apps.ProductFeed.controller.Feed', 'createRandomHash');
+    secureRandom('Shopware.apps.UserManager.view.user.Create', 'randomString');
+    secureRandom('Shopware.apps.Customer.controller.Detail', 'onGeneratePassword');
 }());
 </script>
 {/literal}

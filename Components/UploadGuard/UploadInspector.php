@@ -25,6 +25,8 @@ namespace Sw5CommunitySecurity\Components\UploadGuard;
  * PHAR stub marker "__HALT_COMPILER", which every PHAR archive contains,
  * also when disguised as an image.
  *
+ * SVG images are checked for script (SvgInspector).
+ *
  * Free of Shopware dependencies to keep it unit-testable.
  */
 final class UploadInspector
@@ -32,6 +34,7 @@ final class UploadInspector
     public const REASON_EXTENSION = 'extension';
     public const REASON_PHAR = 'phar';
     public const REASON_UNREADABLE = 'unreadable';
+    public const REASON_SVG = 'svg';
 
     /**
      * Lower-case file name parts that PHP handlers commonly match; they must
@@ -69,7 +72,23 @@ final class UploadInspector
             return null;
         }
 
-        return $this->containsPharMarker($path);
+        $reason = $this->containsPharMarker($path);
+        if ($reason !== null || !SvgInspector::hasSvgName($originalName)) {
+            return $reason;
+        }
+
+        $content = @file_get_contents($path);
+
+        return $content === false || SvgInspector::isActive($content) ? self::REASON_SVG : null;
+    }
+
+    /**
+     * Check of a stored file by name and content.
+     */
+    public function hasUnsafeContent(string $name, string $content): bool
+    {
+        return $this->containsPharMarkerInString($content)
+            || (SvgInspector::hasSvgName($name) && SvgInspector::isActive($content));
     }
 
     public function hasBlockedName(string $originalName): bool

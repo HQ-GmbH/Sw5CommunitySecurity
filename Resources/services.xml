@@ -73,6 +73,49 @@
                  class="Sw5CommunitySecurity\Subscriber\PageCacheSubscriber" public="true">
             <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
             <argument type="service" id="service_container"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\Secret\InstallationSecret"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Sw5CommunitySecurity\Components\Secret\InstallationSecret"
+                 class="Sw5CommunitySecurity\Components\Secret\InstallationSecret">
+            <argument type="service" id="service_container"/>
+        </service>
+
+        <service id="Sw5CommunitySecurity\Subscriber\ApiGuardSubscriber"
+                 class="Sw5CommunitySecurity\Subscriber\ApiGuardSubscriber" public="true">
+            <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="sw5_community_security.logger"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Sw5CommunitySecurity\Subscriber\LinkGuardSubscriber"
+                 class="Sw5CommunitySecurity\Subscriber\LinkGuardSubscriber" public="true">
+            <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\Secret\InstallationSecret"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\Database\RowReader"/>
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="sw5_community_security.logger"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Sw5CommunitySecurity\Subscriber\RandomCodeSubscriber"
+                 class="Sw5CommunitySecurity\Subscriber\RandomCodeSubscriber" public="true">
+            <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
+            <argument type="service" id="service_container"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Sw5CommunitySecurity\Subscriber\CsvGuardSubscriber"
+                 class="Sw5CommunitySecurity\Subscriber\CsvGuardSubscriber" public="true">
+            <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Sw5CommunitySecurity\Subscriber\OrderMailSubscriber"
+                 class="Sw5CommunitySecurity\Subscriber\OrderMailSubscriber" public="true">
+            <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
             <tag name="shopware.event_subscriber"/>
         </service>
 

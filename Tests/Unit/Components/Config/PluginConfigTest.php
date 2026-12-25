@@ -46,6 +46,10 @@ final class PluginConfigTest extends TestCase
         static::assertFalse($config->storefrontPostOnlyEnabled);
         static::assertTrue($config->pageCacheGuardEnabled);
         static::assertTrue($config->spellingGuardEnabled);
+        static::assertTrue($config->apiGuardEnabled);
+        static::assertTrue($config->linkGuardEnabled);
+        static::assertTrue($config->outputEscapeEnabled);
+        static::assertTrue($config->csvGuardEnabled);
         static::assertSame(PluginConfig::OFF, $config->cspMode);
         static::assertSame(PluginConfig::DEFAULT_CSP_FRONTEND, $config->cspFrontendPolicy);
         static::assertSame(PluginConfig::DEFAULT_CSP_BACKEND, $config->cspBackendPolicy);
@@ -65,6 +69,21 @@ final class PluginConfigTest extends TestCase
         static::assertTrue(PluginConfig::fromArray(['spellingGuardEnabled' => 'garbage'])->spellingGuardEnabled);
         static::assertFalse(PluginConfig::fromArray(['spellingGuardEnabled' => false])->spellingGuardEnabled);
         static::assertFalse(PluginConfig::fromArray(['spellingGuardEnabled' => '0'])->spellingGuardEnabled);
+    }
+
+    public function testNewModulesAreOnByDefault(): void
+    {
+        $off = PluginConfig::fromArray(['apiGuardEnabled' => false, 'linkGuardEnabled' => '0', 'outputEscapeEnabled' => false, 'csvGuardEnabled' => '0']);
+        static::assertFalse($off->apiGuardEnabled);
+        static::assertFalse($off->linkGuardEnabled);
+        static::assertFalse($off->outputEscapeEnabled);
+        static::assertFalse($off->csvGuardEnabled);
+
+        $invalid = PluginConfig::fromArray(['apiGuardEnabled' => 'garbage', 'linkGuardEnabled' => 'garbage', 'outputEscapeEnabled' => 'garbage', 'csvGuardEnabled' => 'garbage']);
+        static::assertTrue($invalid->apiGuardEnabled);
+        static::assertTrue($invalid->linkGuardEnabled);
+        static::assertTrue($invalid->outputEscapeEnabled);
+        static::assertTrue($invalid->csvGuardEnabled);
     }
 
     public function testStorefrontPostOnlyIsOptIn(): void
