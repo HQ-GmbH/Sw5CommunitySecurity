@@ -45,6 +45,7 @@ final class PluginConfigTest extends TestCase
         static::assertTrue($config->requestGuardEnabled);
         static::assertFalse($config->storefrontPostOnlyEnabled);
         static::assertTrue($config->pageCacheGuardEnabled);
+        static::assertTrue($config->spellingGuardEnabled);
         static::assertSame(PluginConfig::OFF, $config->cspMode);
         static::assertSame(PluginConfig::DEFAULT_CSP_FRONTEND, $config->cspFrontendPolicy);
         static::assertSame(PluginConfig::DEFAULT_CSP_BACKEND, $config->cspBackendPolicy);
@@ -57,6 +58,13 @@ final class PluginConfigTest extends TestCase
         static::assertTrue(PluginConfig::fromArray(['pageCacheGuardEnabled' => 'garbage'])->pageCacheGuardEnabled);
         static::assertFalse(PluginConfig::fromArray(['pageCacheGuardEnabled' => false])->pageCacheGuardEnabled);
         static::assertFalse(PluginConfig::fromArray(['pageCacheGuardEnabled' => '0'])->pageCacheGuardEnabled);
+    }
+
+    public function testSpellingGuardIsOnByDefault(): void
+    {
+        static::assertTrue(PluginConfig::fromArray(['spellingGuardEnabled' => 'garbage'])->spellingGuardEnabled);
+        static::assertFalse(PluginConfig::fromArray(['spellingGuardEnabled' => false])->spellingGuardEnabled);
+        static::assertFalse(PluginConfig::fromArray(['spellingGuardEnabled' => '0'])->spellingGuardEnabled);
     }
 
     public function testStorefrontPostOnlyIsOptIn(): void

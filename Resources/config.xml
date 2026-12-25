@@ -230,6 +230,16 @@
             <description lang="en">Keeps Shopware's HTTP cache from storing pages and blocks with data of a single visitor and individual prices for other visitors. These answers are sent with "Cache-Control: private, no-cache"; pages for guests are still served from the cache. Without an active HTTP cache the module changes nothing. The HTTP cache is cleared on activation and update. Found and fixed during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
         </element>
 
+        <!-- Modul: Schreibweisen-Härtung / Module: Spelling hardening -->
+        <element type="boolean">
+            <name>spellingGuardEnabled</name>
+            <label lang="de">Modul „Schreibweisen-Härtung“ aktiv</label>
+            <label lang="en">Module "Spelling hardening" enabled</label>
+            <value>true</value>
+            <description lang="de">Schließt Umgehungen, die eine andere Schreibweise desselben Namens nutzen. Im Backend und in der REST-API werden Felder entfernt, die ein geschütztes Modellfeld nur in anderer Groß- und Kleinschreibung erreichen (Produktexport ownFilter/fileName/hash, Versandkosten bindSql/calculationSql, Backend-Benutzer password/encoder/sessionId/apiKey, Partner date); die korrekte Schreibweise bleibt unberührt. Im Shop wird der Aktionsname vor der CSRF-Prüfung auf die vom Dispatcher genutzte Form gebracht, sodass add-article oder add.article den Schutz nicht umgeht. In den Einstellungen bekommen Rollen ohne das Recht „config“ ändern keine gespeicherten Geheimwerte mehr (Maskierung in getForm, kein Filtern und Sortieren nach Werten, keine Entitätssuche über Konfigurationswerte). Rollen mit Änderungsrecht sind nicht betroffen. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</description>
+            <description lang="en">Closes bypasses that use a different spelling of the same name. In the backend and the REST API, fields that reach a protected model property only in another case are removed (product feed ownFilter/fileName/hash, shipping bindSql/calculationSql, backend users password/encoder/sessionId/apiKey, partner date); the correct spelling is left untouched. In the storefront, the action name is set to the dispatcher's form before the CSRF check, so add-article or add.article does not bypass the protection. In the settings, roles without the right "config" update no longer receive stored secret values (masking in getForm, no filtering or sorting by value, no entity search over configuration values). Roles with the update right are not affected. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
+        </element>
+
         <!-- Modul: Upload-Härtung / Module: Upload hardening -->
         <element type="boolean">
             <name>uploadGuardEnabled</name>

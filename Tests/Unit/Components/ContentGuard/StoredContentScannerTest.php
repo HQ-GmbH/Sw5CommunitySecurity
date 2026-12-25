@@ -71,6 +71,34 @@ final class StoredContentScannerTest extends TestCase
         static::assertSame(['7 / Imprint', 'page / Schlüssel 7 / Sprache 2'], array_column($results, 'record'));
     }
 
+    public function testProductNameAndImageDescriptionAreScanned(): void
+    {
+        $rows = new class implements RowReader {
+            public function fetchAll(string $sql, array $params = [], array $types = []): array
+            {
+                if (($params[0] ?? null) !== 0) {
+                    return [];
+                }
+                // s_articles_img must be matched before s_articles (prefix).
+                if (str_contains($sql, 'FROM s_articles_img')) {
+                    return [['id' => '4', 'articleID' => '9', 'description' => 'A<img src=x onerror="sw5csMarker()">']];
+                }
+                if (str_contains($sql, 'FROM s_articles ')) {
+                    return [['id' => '9', 'name' => 'Shirt<svg onload="sw5csMarker()">']];
+                }
+
+                return [];
+            }
+        };
+
+        $results = (new StoredContentScanner($rows, new ContentGuard(new HtmlInspector()), new MessageFormatter(new DefaultMessageCatalog())))->scan();
+
+        static::assertSame([
+            ['source' => 'Product', 'record' => '9 / Shirt<svg onload="sw5csMarker()">', 'field' => 'name', 'rules' => [HtmlInspector::RULE_EVENT_HANDLER]],
+            ['source' => 'Product image', 'record' => '4 / 9', 'field' => 'description', 'rules' => [HtmlInspector::RULE_EVENT_HANDLER]],
+        ], $results);
+    }
+
     private function scanner(MessageCatalog $catalog): StoredContentScanner
     {
         $rows = new class implements RowReader {

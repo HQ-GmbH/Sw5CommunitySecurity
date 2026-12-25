@@ -21,6 +21,7 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Article\Article;
+use Shopware\Models\Article\Image;
 use Shopware\Models\Article\Supplier;
 use Shopware\Models\Article\Vote;
 use Shopware\Models\Blog\Blog;
@@ -42,6 +43,11 @@ use Throwable;
  * Module "Content check", Doctrine layer: rejects editor content (HTML) with
  * script when an entity is persisted or updated. Covers the backend, the REST
  * API and other plugins, because they all save these models via Doctrine.
+ *
+ * Besides the TinyMCE (HTML) fields it also checks two plain-text fields that
+ * storefront scripts output as HTML via jQuery .html(): the article name and
+ * the article image description. They should never contain markup, so only
+ * script is rejected and ordinary names pass unchanged.
  *
  * Registered as Doctrine event subscriber (DI tag "doctrine.event_subscriber",
  * engine/Shopware/Components/DependencyInjection/Compiler/DoctrineEventSubscriberCompilerPass.php
@@ -148,7 +154,17 @@ final class ContentGuardDoctrineSubscriber implements EventSubscriber
             case $entity instanceof Site:
                 return ['html' => $entity->getHtml()];
             case $entity instanceof Article:
-                return ['descriptionLong' => $entity->getDescriptionLong()];
+                // descriptionLong is HTML (TinyMCE); name is plain text, but
+                // storefront scripts output it as HTML (e.g. the "last seen
+                // products" list writes the article name via jQuery .html()),
+                // so stored script would run there.
+                return ['descriptionLong' => $entity->getDescriptionLong(), 'name' => $entity->getName()];
+            case $entity instanceof Image:
+                // Plain-text image description. The product page's zoom lens
+                // reads it from the data-alt attribute and writes it with
+                // jQuery .html() (themes/.../jquery.image-zoom.js), so stored
+                // markup is parsed as HTML and script runs when the lens opens.
+                return ['description' => $entity->getDescription()];
             case $entity instanceof Category:
                 return ['cmsText' => $entity->getCmsText()];
             case $entity instanceof Supplier:

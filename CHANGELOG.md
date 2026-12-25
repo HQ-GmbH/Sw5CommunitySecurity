@@ -9,9 +9,16 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+### Sicherheit
+- Neues Modul „Schreibweisen-Härtung“ (Option `spellingGuardEnabled`, standardmäßig an): Backend- und REST-API-Anfragen werden auf eine einheitliche Schreibweise von Feld- und Aktionsnamen gebracht, bevor Shopware sie verarbeitet. Abweichend geschriebene Feldnamen erreichen so keine geschützten Felder mehr, Aktionsnamen werden vor der Verarbeitung normalisiert, und `Config/getForm` gibt Werte geschützter Grundeinstellungen nur noch an Konten mit Schreibrecht aus. Gefunden und behoben bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de
+- Inhaltsprüfung: prüft jetzt zusätzlich den Artikelnamen und die Beschreibung von Artikelbildern, beim Speichern und beim Scan bestehender Inhalte (`bin/console sw5cs:content-guard:scan`). Diese Klartextfelder werden an einzelnen Stellen der Storefront als HTML ausgegeben; gespeichertes Skript wird dort abgelehnt, gewöhnliche Namen bleiben unverändert. Ebenfalls bei der Entwicklung von nuevo5 gefunden. www.nuevo5.de
+
 ### Geändert
 - CI: Composer-Downloads werden zwischen den Läufen zwischengespeichert. Schlägt eine Installation fehl, etwa weil GitHub Downloads zeitweise ablehnt, wird sie nach einer Pause bis zu zweimal wiederholt (`bin/ci-composer.sh`).
 - Integrationstest: neuer Abschnitt „Page cache“ mit eingeschaltetem HTTP-Cache von Shopware. Geprüft wird, dass Gastseiten aus dem Cache kommen, dass der Kopfblock mit dem Namen eines angemeldeten Kunden nicht gespeichert wird und dass die Anmeldung funktioniert. Die Testinstallation läuft dafür mit dem Debug-Modus des HTTP-Caches.
+
+### Tests
+- Unit-Tests für die „Schreibweisen-Härtung“ (Feld- und Aktionsnamen-Normalisierung, geschützte Felder, Maskierung der Grundeinstellungen) und für die erweiterte Inhaltsprüfung (Artikelname und Artikelbild-Beschreibung, auch im Scan bestehender Inhalte).
 
 ## [0.4.12] - 2026-12-24
 
