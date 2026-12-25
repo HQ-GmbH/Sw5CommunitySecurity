@@ -9,6 +9,23 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+## [0.4.16] - 2026-12-25
+
+### Sicherheit
+- REST-API-Härtung: Bilder, Medien und Download-Dateien werden nur noch von öffentlichen http- und https-Adressen, von den Domains des Shops und aus mitgesendeten Daten geladen. Weitere Quellen lassen sich in der neuen Einstellung `apiMediaSources` eintragen. Für Download-Dateien gelten die gleichen Regeln für Dateiendungen wie beim Upload.
+- Neues Modul „Backend-Zugriffe“ (Option `backendAccessGuardEnabled`, standardmäßig an): Backend-Antworten enthalten nur, was die Rolle sehen darf. Belege werden nur mit gültigem Sicherheits-Token erstellt, Belege und Protokolldateien nicht zwischengespeichert. Die PHP-Info zeigt keine Umgebungsvariablen, E-Mail-Vorlagen zeigen Rollen ohne Recht zum Bearbeiten von Kunden Beispielwerte.
+- Textausgabe: Auswahlfelder in Formularen und Herstellernamen im Hersteller-Slider werden als Text ausgegeben.
+- Upload-Härtung: Der Import von Einkaufswelten begrenzt Anzahl und Größe der Dateien im Archiv (5.000 Dateien, 1 GB entpackt).
+
+Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de
+
+### Hinweise zum Update
+- Schnittstellen (z. B. Warenwirtschaft, PIM), die Dateien über einen internen Server, FTP oder einen Pfad des Servers liefern, brauchen einen Eintrag in „REST-API: weitere Quellen für Dateien“. Sonst antwortet die API für diese Dateien mit einem Fehler (Status 400); das Protokoll des Plugins nennt die Einstellung.
+- Die Prüfung sieht nur die übergebene Adresse, keine Weiterleitungen des fremden Servers.
+
+### Tests
+- Unit-Tests für alle neuen Regeln; Integrationstest mit neuem Abschnitt zu Dateiquellen der REST-API, Backend-Zugriffen, Formularfeldern und Import von Einkaufswelten.
+
 ## [0.4.15] - 2026-12-25
 
 ### Sicherheit

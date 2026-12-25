@@ -156,6 +156,15 @@ Shopware 5.7 liefert Smarty 3.1.12 mit, für das mehrere Sicherheitslücken beka
 - **Backend:** `Ext.view.BoundList` ist die gemeinsame Liste aller Auswahlfelder; `textTemplate()` kodiert dort einfache Platzhalter und lässt vorhandene Entities stehen. Vorlagen mit eigenem Code werden je Klasse behandelt.
 - **Grenzen:** Gesperrte, deaktivierte und unbestätigte Kundenkonten nennt Shopware bei der Anmeldung weiter ausdrücklich, und die Registrierung meldet eine bereits verwendete Adresse.
 
+### 3.2f Backend-Zugriffe, Dateiquellen der REST-API (ab 0.4.16)
+
+- **Dateiquellen (`apiGuardEnabled`, `apiMediaSources`):** `ApiMediaSourceValidator` dekoriert den Dienst `shopware.components.stream_protocol_validator`, den Shopware vor jedem Laden einer Datei per Adresse fragt. Die strengeren Regeln (`MediaSourcePolicy`) gelten nur für Anfragen an das Modul `api`; Backend, Konsole und der Import von Einkaufswelten (`file://`) behalten Shopwares Regeln. Namen werden aufgelöst, und jede Adresse muss öffentlich sein; die Domains aus `s_core_shops` sind ausgenommen, weil sie im eigenen Netz oft auf interne Adressen zeigen. `DownloadFileNames` prüft vor der Aktion die Namen von Download-Dateien, auch verschachtelt und in Batch-Anfragen.
+- **Backend-Antworten (`backendAccessGuardEnabled`):** `BackendAccessSubscriber` entfernt in `PostDispatch` Felder, für die der Rolle das Recht fehlt. Bei E-Mail-Vorlagen lädt er das Entity vor der Aktion, ersetzt die gespeicherten Variablen durch Beispielwerte (`MailExampleData`) und markiert es als nur lesbar, damit nichts davon gespeichert wird. Die Rechte werden vor der Aktion gelesen, weil Shopware dort einen Shop registriert und die Backend-Anmeldung danach nicht mehr lesbar ist.
+- **Belege und Protokolldateien:** Shopware nimmt das Erstellen von Belegen von der CSRF-Prüfung aus, weil das Backend die Vorschau als Link öffnet. Das Plugin verlangt das Token deshalb nur ohne `preview`. `Cache-Control` setzt `header_register_callback()`, weil Shopware die Header teils in der Aktion sendet oder dort beendet.
+- **PHP-Info:** `phpinfo()` ohne `INFO_ENVIRONMENT` und `INFO_VARIABLES`; Abschnitte des Apache-Moduls und Zugangsdaten in Einstellungen wie `session.save_path` entfernt `PhpInfoReport`.
+- **Formulare und Import:** `SelectOptions` maskiert die Einträge im fertigen HTML des Formulars. `ArchiveLimits` liest das Inhaltsverzeichnis des Archivs beim Hochladen und vor dem Entpacken.
+- **Grenzen:** PHP löst den Namen beim Öffnen erneut auf und folgt Weiterleitungen; beides sieht die Prüfung nicht. Wer das ausschließen muss, beschränkt ausgehende Verbindungen des Servers per Firewall.
+
 ### 3.2a Inhaltsprüfung
 
 Shopware konfiguriert den Editor im Backend (TinyMCE 3.5) ohne Bereinigung und erlaubt ausdrücklich iframes, eingebettete Objekte und Event-Handler an Medien-Elementen (`themes/Backend/ExtJs/backend/base/component/Shopware.form.field.TinyMCE.js`). Die Inhaltsprüfung verhindert, dass Inhalte mit Skript gespeichert werden.
