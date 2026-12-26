@@ -9,6 +9,22 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+## [0.4.18] - 2026-12-26
+
+### Sicherheit
+- Request-Härtung: Werte mit serialisierten PHP-Objekten werden aus Shop-Anfragen entfernt, bevor Plugins sie verarbeiten (neue Option `requestGuardSerializedObjects`, standardmäßig an). Serialisierte Listen ohne Objekte, JSON und normale Texte bleiben unverändert.
+
+Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de
+
+### Geändert
+- Die Request-Härtung protokolliert jetzt „Request hardening removed values from a storefront request.“; die Regel steht wie bisher dahinter.
+
+### Hinweise zum Update
+- Arbeitet ein Plugin im Shop nach dem Update nicht mehr richtig, im Protokoll des Plugins nach `serialized-object` suchen. Der Eintrag nennt Seite und Feld. Die Prüfung lässt sich einzeln abschalten.
+
+### Tests
+- Unit-Tests für die Erkennung; Integrationstest um Objekte, Listen und den Schalter erweitert.
+
 ## [0.4.17] - 2026-12-26
 
 ### Neu
