@@ -1043,7 +1043,7 @@ if grep -q 'sw5cs-request-marker' "${search_page}"; then
     exit 1
 fi
 echo "  ok: input with a Smarty construct is removed"
-if ! grep -q 'Request hardening removed values with Smarty constructs' "${plugin_logs[@]}" \
+if ! grep -q 'Request hardening removed values from a storefront request' "${plugin_logs[@]}" \
     || grep -q 'sw5cs-request-marker' "${plugin_logs[@]}"; then
     echo "FAIL: request hardening not logged, or logged with the value" >&2
     exit 1
@@ -1088,6 +1088,38 @@ fi
 echo "  ok: address with unencoded braces still works"
 php "${script_dir}/../Tests/Integration/request-snippet.php" "${shopware_root}" restore "${snippet_state}" > /dev/null
 rm -f "${snippet_state}"
+# Serialized PHP objects are cleared, serialized lists without objects are kept.
+storefront_search 'a:1:{i:0;s:17:"sw5cs-list-marker";}'
+if ! grep -q 'sw5cs-list-marker' "${search_page}"; then
+    echo "FAIL: serialized list without objects was changed" >&2
+    exit 1
+fi
+echo "  ok: serialized list without objects is kept"
+storefront_search 'O:8:"stdClass":1:{s:1:"a";s:19:"sw5cs-object-marker";}'
+if grep -q 'sw5cs-object-marker' "${search_page}"; then
+    echo "FAIL: serialized object reached the storefront" >&2
+    exit 1
+fi
+echo "  ok: serialized object is removed"
+if ! grep -q 'serialized-object' "${plugin_logs[@]}" || grep -q 'sw5cs-object-marker' "${plugin_logs[@]}"; then
+    echo "FAIL: removed object not logged, or logged with the value" >&2
+    exit 1
+fi
+echo "  ok: removed object is logged without the value"
+set_config requestGuardSerializedObjects false
+apply_changes
+storefront_search 'O:8:"stdClass":1:{s:1:"a";s:19:"sw5cs-object-marker";}'
+if ! grep -q 'sw5cs-object-marker' "${search_page}"; then
+    echo "FAIL: switched-off removal of objects still removes input" >&2
+    exit 1
+fi
+storefront_search 'sw5cs-request-marker {fetch file="sw5cs-marker.txt"}'
+if grep -q 'sw5cs-request-marker' "${search_page}"; then
+    echo "FAIL: switch for objects also switched off the other rules" >&2
+    exit 1
+fi
+echo "  ok: removal of objects can be switched off on its own"
+set_config requestGuardSerializedObjects true
 set_config requestGuardEnabled false
 apply_changes
 storefront_search 'sw5cs-request-marker {fetch file="sw5cs-marker.txt"}'

@@ -22,7 +22,8 @@ use Sw5CommunitySecurity\Components\RequestGuard\RequestInspector;
 
 /**
  * Module "Request hardening": clears values with Smarty constructs of known
- * Smarty vulnerabilities from storefront requests (see RequestInspector).
+ * Smarty vulnerabilities and serialized PHP objects from storefront requests
+ * (see RequestInspector).
  *
  * Runs at Enlight_Controller_Front_RouteShutdown like Shopware's input filter
  * (engine/Shopware/Plugins/Default/Frontend/InputFilter/Bootstrap.php,
@@ -71,28 +72,33 @@ final class RequestGuardSubscriber implements SubscriberInterface
     {
         $request = $args->getRequest();
         if (!$request instanceof Enlight_Controller_Request_RequestHttp
-            || !\in_array(strtolower((string) $request->getModuleName()), self::STOREFRONT_MODULES, true)
-            || !$this->config->getForDefaultShop()->requestGuardEnabled) {
+            || !\in_array(strtolower((string) $request->getModuleName()), self::STOREFRONT_MODULES, true)) {
             return;
         }
 
+        $config = $this->config->getForDefaultShop();
+        if (!$config->requestGuardEnabled) {
+            return;
+        }
+
+        $serializedObjects = $config->requestGuardSerializedObjects;
         $removed = [];
 
-        [$query, $found] = $this->inspector->clean($request->query->all(), 'query');
+        [$query, $found] = $this->inspector->clean($request->query->all(), 'query', $serializedObjects);
         if ($found !== []) {
             $request->query->replace($query);
             $_GET = $query;
             $removed += $found;
         }
 
-        [$post, $found] = $this->inspector->clean($request->request->all(), 'post');
+        [$post, $found] = $this->inspector->clean($request->request->all(), 'post', $serializedObjects);
         if ($found !== []) {
             $request->request->replace($post);
             $_POST = $post;
             $removed += $found;
         }
 
-        [$cookies, $found] = $this->inspector->clean($request->cookies->all(), 'cookie');
+        [$cookies, $found] = $this->inspector->clean($request->cookies->all(), 'cookie', $serializedObjects);
         if ($found !== []) {
             $request->cookies->replace($cookies);
             $_COOKIE = $cookies;
@@ -103,7 +109,7 @@ final class RequestGuardSubscriber implements SubscriberInterface
         // templates read as $smarty.request; Shopware's input filter cleans it
         // too. Not logged separately, its values are already logged above.
         if ($removed !== []) {
-            [$requestValues] = $this->inspector->clean($_REQUEST, 'request');
+            [$requestValues] = $this->inspector->clean($_REQUEST, 'request', $serializedObjects);
             $_REQUEST = $requestValues;
         }
 
@@ -112,7 +118,7 @@ final class RequestGuardSubscriber implements SubscriberInterface
         // read from the server bag. Shopware's input filter clears matching
         // values there as well (Plugins/Default/Frontend/InputFilter/Bootstrap.php).
         $server = $request->server->all();
-        [$cleanServer, $found] = $this->inspector->clean($server, 'server');
+        [$cleanServer, $found] = $this->inspector->clean($server, 'server', $serializedObjects);
         if ($found !== []) {
             $request->server->replace($cleanServer);
             foreach ($server as $name => $value) {
@@ -127,11 +133,11 @@ final class RequestGuardSubscriber implements SubscriberInterface
             }
             $removed += $found;
         }
-        [$serverGlobal] = $this->inspector->clean($_SERVER, 'server');
+        [$serverGlobal] = $this->inspector->clean($_SERVER, 'server', $serializedObjects);
         $_SERVER = $serverGlobal;
 
         $userParams = $request->getUserParams();
-        [$params, $found] = $this->inspector->clean($userParams, 'param');
+        [$params, $found] = $this->inspector->clean($userParams, 'param', $serializedObjects);
         if ($found !== []) {
             // setParams() only sets the given keys; removed keys are unset
             // one by one (setParam() with null deletes the entry).
@@ -147,7 +153,7 @@ final class RequestGuardSubscriber implements SubscriberInterface
         }
 
         // Only route, parameter names and rules: never values, user names or addresses.
-        $this->logger->warning('Request hardening removed values with Smarty constructs.', [
+        $this->logger->warning('Request hardening removed values from a storefront request.', [
             'source' => self::routePart($request->getModuleName()) . '/' . self::routePart($request->getControllerName()) . '/' . self::routePart($request->getActionName()),
             'rules' => $removed,
         ]);

@@ -16,9 +16,9 @@ namespace Sw5CommunitySecurity\Components\RequestGuard;
 use Sw5CommunitySecurity\Components\TemplateGuard\TemplateInspector;
 
 /**
- * Removes values with Smarty constructs of known Smarty vulnerabilities from
- * request data (query, post, cookies, route parameters) of storefront
- * requests.
+ * Removes values with Smarty constructs of known Smarty vulnerabilities and
+ * serialized PHP objects from request data (query, post, cookies, route
+ * parameters) of storefront requests.
  *
  * Shopware compiles some strings as Smarty templates, e.g. form error
  * messages in the storefront (Controllers/Frontend/Register.php:426,
@@ -30,6 +30,9 @@ use Sw5CommunitySecurity\Components\TemplateGuard\TemplateInspector;
  * the request continues; the same rules as the template guard apply, so plain
  * text, JSON and harmless braces pass.
  *
+ * Serialized PHP objects are cleared because plugins may hand request data to
+ * unserialize() (see SerializedObject).
+ *
  * Deliberately free of Shopware dependencies to keep it unit-testable.
  */
 final class RequestInspector
@@ -37,6 +40,8 @@ final class RequestInspector
     public const MAX_DEPTH = 8;
 
     public const RULE_TOO_DEEP = 'too-deep';
+
+    public const RULE_SERIALIZED_OBJECT = 'serialized-object';
 
     /**
      * @readonly
@@ -53,10 +58,10 @@ final class RequestInspector
      *
      * @return array{0: array<array-key, mixed>, 1: array<string, list<string>>} cleaned values and removed paths with rules
      */
-    public function clean(array $values, string $prefix = ''): array
+    public function clean(array $values, string $prefix = '', bool $serializedObjects = true): array
     {
         $removed = [];
-        $cleaned = $this->cleanLevel($values, $prefix, 0, $removed);
+        $cleaned = $this->cleanLevel($values, $prefix, 0, $removed, $serializedObjects);
 
         return [$cleaned, $removed];
     }
@@ -67,13 +72,13 @@ final class RequestInspector
      *
      * @return array<array-key, mixed>
      */
-    private function cleanLevel(array $values, string $prefix, int $depth, array &$removed): array
+    private function cleanLevel(array $values, string $prefix, int $depth, array &$removed, bool $serializedObjects): array
     {
         foreach ($values as $key => $value) {
             $path = $prefix === '' ? (string) $key : $prefix . '.' . $key;
 
             // Keys can carry templates as well (e.g. form fields named after the input).
-            $keyRules = \is_string($key) ? $this->rules($key) : [];
+            $keyRules = \is_string($key) ? $this->rules($key, $serializedObjects) : [];
             if ($keyRules !== []) {
                 unset($values[$key]);
                 // The key itself is the payload: it is not used as path (logs never contain content).
@@ -89,7 +94,7 @@ final class RequestInspector
 
                     continue;
                 }
-                $values[$key] = $this->cleanLevel($value, $path, $depth + 1, $removed);
+                $values[$key] = $this->cleanLevel($value, $path, $depth + 1, $removed, $serializedObjects);
 
                 continue;
             }
@@ -98,7 +103,7 @@ final class RequestInspector
                 continue;
             }
 
-            $rules = $this->rules($value);
+            $rules = $this->rules($value, $serializedObjects);
             if ($rules !== []) {
                 $values[$key] = null;
                 $removed[$path] = $rules;
@@ -111,8 +116,12 @@ final class RequestInspector
     /**
      * @return list<string>
      */
-    private function rules(string $value): array
+    private function rules(string $value, bool $serializedObjects): array
     {
+        if ($serializedObjects && SerializedObject::isContainedIn($value)) {
+            return [self::RULE_SERIALIZED_OBJECT];
+        }
+
         if (strpos($value, '{') === false) {
             return [];
         }
