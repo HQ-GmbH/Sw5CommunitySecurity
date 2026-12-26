@@ -23,12 +23,14 @@ final class MailAddressTextTest extends TestCase
         $context = [
             'billingaddress' => ['company' => 'A & B <b>GmbH</b>', 'id' => 5, 'phone' => null, 'attributes' => ['text1' => '<i>x</i>']],
             'shippingaddress' => ['firstname' => 'Jörg'],
+            'sPaymentTable' => ['bankholder' => 'Jörg <b>Muster</b>', 'account' => '123'],
             'sOrderDetails' => [['articlename' => '<b>Name</b>']],
         ];
 
         static::assertSame([
             'billingaddress' => ['company' => 'A & B GmbH', 'id' => 5, 'phone' => null, 'attributes' => ['text1' => 'x']],
             'shippingaddress' => ['firstname' => 'Jörg'],
+            'sPaymentTable' => ['bankholder' => 'Jörg Muster', 'account' => '123'],
             'sOrderDetails' => [['articlename' => '<b>Name</b>']],
         ], MailAddressText::clean($context));
     }

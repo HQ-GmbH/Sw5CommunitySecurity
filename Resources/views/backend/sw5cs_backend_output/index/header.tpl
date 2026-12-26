@@ -805,6 +805,148 @@
         });
     });
 
+    // Plugin manager: names, vendors, versions and icons of plugins. The
+    // descriptions are HTML by design and stay unchanged. The original methods
+    // run with a copy of the record, only during the call.
+    var pluginFields = ['label', 'version', 'availableVersion', 'code', 'iconPath', 'localIcon', 'name', 'website', 'author', 'headline', 'text'];
+    var pluginText = Ext.util.Format.sw5csText;
+    var pluginRecord = function (record) {
+        if (!record || typeof record.get !== 'function') {
+            return record;
+        }
+        var copy = Object.create(record);
+        copy.get = function (name) {
+            var value = record.get.apply(record, arguments);
+            if (name === 'website' && typeof value === 'string' && value !== '' && !/^https?:\/\//i.test(value)) {
+                return '';
+            }
+            // Reviews may contain line breaks.
+            return pluginFields.indexOf(name) === -1 ? value
+                : (name === 'text' && typeof value === 'string' ? pluginText(value).replace(/&lt;br ?\/?&gt;/gi, '<br>') : pluginText(value));
+        };
+        Ext.each(['getProducerStore', 'getCommentsStore', 'getPluginStore'], function (name) {
+            var store = record[name];
+            if (!store || typeof store.first !== 'function') {
+                return;
+            }
+            copy[name] = Object.create(store);
+            copy[name].first = function () {
+                return pluginRecord(store.first());
+            };
+            copy[name].each = function (callback, scope) {
+                return store.each(function (item) {
+                    return callback.call(scope || item, pluginRecord(item));
+                });
+            };
+        });
+        return copy;
+    };
+    var pluginArguments = function (className, method) {
+        onClass(className, function (prototype) {
+            wrap(prototype, method, function (original) {
+                return function () {
+                    return original.apply(this, Ext.Array.map(Array.prototype.slice.call(arguments), function (argument) {
+                        return argument instanceof Ext.data.Model ? pluginRecord(argument) : argument;
+                    }));
+                };
+            });
+        });
+    };
+    var pluginProperty = function (className, property, methods) {
+        onClass(className, function (prototype) {
+            Ext.each(methods, function (method) {
+                wrap(prototype, method, function (original) {
+                    return function () {
+                        var me = this, record = me[property];
+                        me[property] = typeof record === 'string' ? pluginText(record) : pluginRecord(record);
+                        try {
+                            return original.apply(me, arguments);
+                        } finally {
+                            me[property] = record;
+                        }
+                    };
+                });
+            });
+        });
+    };
+    pluginArguments('Shopware.apps.PluginManager.view.list.LocalPluginListingPage', 'nameRenderer');
+    pluginArguments('Shopware.apps.PluginManager.view.list.LocalPluginListingPage', 'authorRenderer');
+    pluginArguments('Shopware.apps.PluginManager.view.detail.Container', 'updateDescription');
+    Ext.each(['Shopware.apps.PluginManager.view.components.StorePlugin', 'Shopware.apps.PluginManager.view.components.ExpiredPlugin'], function (className) {
+        pluginProperty(className, 'record', ['createName', 'createImage', 'createAuthor', 'createBadges']);
+    });
+    pluginProperty('Shopware.apps.PluginManager.view.loading.Mask', 'plugin', ['createIcon', 'createHeadline']);
+    pluginProperty('Shopware.apps.PluginManager.view.components.DownloadWindow', 'icon', ['createIcon']);
+    pluginProperty('Shopware.apps.PluginManager.view.components.DownloadWindow', 'headline', ['createHeadline']);
+    Ext.each(['Header', 'Comments', 'Meta'], function (name) {
+        pluginProperty('Shopware.apps.PluginManager.view.detail.' + name, 'plugin', ['initComponent']);
+    });
+    onClass('Shopware.apps.PluginManager.view.detail.Window', function (prototype) {
+        // The window title is HTML.
+        var setTitle = prototype.setTitle;
+        prototype.setTitle = function (title) {
+            return setTitle.call(this, pluginText(title));
+        };
+    });
+    pluginArguments('Shopware.apps.PluginManager.controller.Plugin', 'deletePlugin');
+
+    // Snippets: titles with names from the database. Cells and trees are
+    // covered by the rules for all grids.
+    onClass('Shopware.apps.Snippet.view.main.SnippetPanel', function (prototype) {
+        wrap(prototype, 'initComponent', function (original) {
+            return function () {
+                var me = this, store = me.shoplocaleStore, copy = store && Object.create(store);
+                if (!store) {
+                    return original.apply(me, arguments);
+                }
+                copy.each = function (callback, scope) {
+                    return store.each(function (record) {
+                        var get = record.get;
+                        record.get = function (name) {
+                            var value = get.apply(record, arguments);
+                            return name === 'displayName' ? encode(value) : value;
+                        };
+                        try {
+                            return callback.call(scope || record, record);
+                        } finally {
+                            delete record.get;
+                        }
+                    });
+                };
+                me.shoplocaleStore = copy;
+                try {
+                    return original.apply(me, arguments);
+                } finally {
+                    me.shoplocaleStore = store;
+                }
+            };
+        });
+    });
+    var snippetItems = function (className, method) {
+        onClass(className, function (prototype) {
+            wrap(prototype, method, function (original) {
+                return function () {
+                    var items = original.apply(this, arguments);
+                    Ext.each(Ext.isArray(items) ? items : [], function (item) {
+                        if (!item || item.xtype !== 'fieldset') {
+                            return;
+                        }
+                        item.title = encode(item.title);
+                        Ext.each(item.items || [], function (field) {
+                            if (field) {
+                                field.fieldLabel = encode(field.fieldLabel);
+                                field.supportText = encode(field.supportText);
+                            }
+                        });
+                    });
+                    return items;
+                };
+            });
+        });
+    };
+    snippetItems('Shopware.apps.Snippet.view.main.Form', 'getItems');
+    snippetItems('Shopware.apps.Snippet.view.main.TranslateForm', 'getItems');
+
     // Passwords, API keys and export addresses: the original functions use
     // Math.random(). During their call it is replaced by the cryptographic
     // random generator of the browser.

@@ -1310,7 +1310,7 @@ if ! grep -qF "'=sw5cs-guard-fixture()" "${backend_response}"; then
 fi
 echo "  ok: formula in the CSV export is marked as text"
 
-echo "== 5p. Sources of files in the REST API, backend access, form fields, import of shopping worlds"
+echo "== 5p. Sources of files in the REST API, backend access, form fields, import of shopping worlds, number ranges"
 admin_key="$(php "${script_dir}/../Tests/Integration/api-key.php" "${shopware_root}" "${SW_ADMIN_USER}" set)"
 
 # expect_media <status> <address> <label>: a medium is created from the address and removed again
@@ -1415,6 +1415,44 @@ uploaded="$(php -r 'echo basename(json_decode(file_get_contents($argv[1]), true)
 if [[ -n "${uploaded}" ]]; then
     backend_post Emotion/afterImport --data "filePath=${uploaded}"
 fi
+
+# Number ranges: the form was opened with 500, then an order used the next number.
+backend_app Config model/form/number
+expect_marker yes sw5csLoadedNumber "form of the number ranges sends the number it was opened with"
+# expect_number <number> <label>
+expect_number() {
+    local number
+    number="$(php "${fixture}" "${shopware_root}" number)"
+    if [[ "${number}" != "$1" ]]; then
+        echo "FAIL: $2: expected number $1, got ${number}" >&2
+        exit 1
+    fi
+    echo "  ok: $2"
+}
+# save_number <number> <opened with> <description>
+save_number() {
+    backend_post 'Config/saveValues?_repositoryClass=number' -H 'Content-Type: application/json' \
+        --data "{\"id\":${fixture_number},\"name\":\"sw5cs-guard-fixture\",\"number\":\"$1\",\"sw5csLoadedNumber\":\"$2\",\"description\":\"$3\"}"
+}
+php "${fixture}" "${shopware_root}" increment
+save_number 500 500 "Changed"
+expect_backend_success "description of a number range is saved after an order"
+expect_number 501 "number range keeps the number used by the order"
+save_number 400 500 "Changed"
+expect_guard_rejection "lower number is rejected if the form is out of date"
+expect_number 501 "rejected number is not stored"
+php "${fixture}" "${shopware_root}" increment
+expect_number 502 "number range is not locked after a rejection"
+save_number 400 502 "Changed"
+expect_backend_success "lower number is saved on purpose"
+expect_number 400 "number set on purpose is stored"
+backend_post CanceledOrder/convertOrder --data "orderId=${fixture_order}"
+expect_backend_success "canceled order is converted"
+if [[ "$(php "${fixture}" "${shopware_root}" order)" != "1" ]]; then
+    echo "FAIL: converted order has no valid order number" >&2
+    exit 1
+fi
+echo "  ok: converted order got the next order number"
 
 SW_ADMIN_USER="${fixture_reader}" SW_ADMIN_PASSWORD="${fixture_reader_password}" backend_login
 backend_post Shipping/getShippingCosts --data "dispatchID=${fixture_dispatch}"

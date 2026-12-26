@@ -82,11 +82,17 @@
             <argument type="service" id="service_container"/>
         </service>
 
+        <service id="Sw5CommunitySecurity\Components\Database\ShopHosts"
+                 class="Sw5CommunitySecurity\Components\Database\ShopHosts">
+            <argument type="service" id="Sw5CommunitySecurity\Components\Database\RowReader"/>
+        </service>
+
         <service id="Sw5CommunitySecurity\Components\ApiGuard\ApiMediaSourceValidator"
                  class="Sw5CommunitySecurity\Components\ApiGuard\ApiMediaSourceValidator"
                  decorates="shopware.components.stream_protocol_validator" public="true">
             <argument type="service" id="Sw5CommunitySecurity\Components\ApiGuard\ApiMediaSourceValidator.inner"/>
             <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\Database\ShopHosts"/>
             <argument type="service" id="service_container"/>
             <argument type="service" id="sw5_community_security.logger"/>
         </service>
@@ -124,8 +130,20 @@
             <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
             <argument type="service" id="Sw5CommunitySecurity\Components\Secret\InstallationSecret"/>
             <argument type="service" id="Sw5CommunitySecurity\Components\Database\RowReader"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\Database\ShopHosts"/>
             <argument type="service" id="service_container"/>
             <argument type="service" id="sw5_community_security.logger"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <!-- Modul: Nummernkreise / Module: Number ranges -->
+        <service id="Sw5CommunitySecurity\Subscriber\NumberRangeSubscriber"
+                 class="Sw5CommunitySecurity\Subscriber\NumberRangeSubscriber" public="true">
+            <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\Database\RowReader"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\Messages\MessageFormatter"/>
+            <argument type="service" id="service_container"/>
+            <argument>%sw5_community_security.plugin_dir%</argument>
             <tag name="shopware.event_subscriber"/>
         </service>
 

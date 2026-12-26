@@ -260,14 +260,24 @@
             <description lang="en">Backend answers only contain what the role may see: own SQL conditions of the shipping costs only with the right "sql_rule", data of the last email in the email templates only with the right to edit customers (otherwise example values). Documents are only created with a valid security token; documents and log files are not cached. The PHP info shows no environment variables. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
         </element>
 
+        <!-- Modul: Nummernkreise / Module: Number ranges -->
+        <element type="boolean">
+            <name>numberRangeGuardEnabled</name>
+            <label lang="de">Modul „Nummernkreise“ aktiv</label>
+            <label lang="en">Module "Number ranges" enabled</label>
+            <value>true</value>
+            <description lang="de">Verhindert doppelte Bestell-, Kunden- und Belegnummern: Gehen Bestellungen ein, während jemand die Nummernkreise in den Grundeinstellungen speichert, bleibt der Zähler erhalten. Eine niedrigere Nummer lässt sich nur setzen, wenn das Formular den aktuellen Stand zeigt. Auch beim Umwandeln abgebrochener Bestellungen wird jede Nummer nur einmal vergeben. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</description>
+            <description lang="en">Prevents duplicate order, customer and document numbers: if orders come in while somebody saves the number ranges in the basic settings, the counter is kept. A lower number can only be set if the form shows the current state. Converting canceled orders also uses each number only once. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
+        </element>
+
         <!-- Modul: Links und Codes / Module: Links and codes -->
         <element type="boolean">
             <name>linkGuardEnabled</name>
             <label lang="de">Modul „Links und Codes“ aktiv</label>
             <label lang="en">Module "Links and codes" enabled</label>
             <value>true</value>
-            <description lang="de">Bestätigungscodes aus E-Mails gelten nur für ihren Zweck. Links zum Newsletter im Browser werden mit einem Geheimwert des Shops unterschrieben; Links in bereits versendeten Newslettern öffnen die Browser-Ansicht danach nicht mehr. Einkaufswelten sind nur sichtbar, wenn sie aktiv und in ihrem Zeitraum sind. Gutscheincodes ohne Muster und Namen neuer Belegdateien sind zufällig. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</description>
-            <description lang="en">Confirmation codes from mails are only valid for their purpose. Links to the newsletter in the browser are signed with a secret of the shop; links in newsletters already sent no longer open the browser view. Shopping worlds are only visible while active and within their period. Voucher codes without a pattern and names of new document files are random. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
+            <description lang="de">Bestätigungscodes aus E-Mails gelten nur für ihren Zweck. Links zum Newsletter im Browser werden mit einem Geheimwert des Shops unterschrieben; Links in bereits versendeten Newslettern öffnen die Browser-Ansicht danach nicht mehr. Einkaufswelten sind nur sichtbar, wenn sie aktiv und in ihrem Zeitraum sind. Gutscheincodes ohne Muster und Namen neuer Belegdateien sind zufällig. Eingebettete Zahlungsseiten auf fremden Servern erhalten die Sitzungskennung des Kunden nicht. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</description>
+            <description lang="en">Confirmation codes from mails are only valid for their purpose. Links to the newsletter in the browser are signed with a secret of the shop; links in newsletters already sent no longer open the browser view. Shopping worlds are only visible while active and within their period. Voucher codes without a pattern and names of new document files are random. Embedded payment pages on other servers do not get the session id of the customer. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</description>
         </element>
 
         <!-- Modul: Formulare / Module: Forms -->
