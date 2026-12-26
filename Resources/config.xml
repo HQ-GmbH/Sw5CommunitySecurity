@@ -212,6 +212,15 @@
         </element>
 
         <element type="boolean">
+            <name>requestGuardSerializedObjects</name>
+            <label lang="de">Request-Härtung: PHP-Objekte entfernen</label>
+            <label lang="en">Request hardening: remove PHP objects</label>
+            <value>true</value>
+            <description lang="de">Leert im Shop (Frontend und Widgets) Werte aus Anfragen, die serialisierte PHP-Objekte enthalten. Browser senden solche Werte im normalen Betrieb nicht. Serialisierte Listen ohne Objekte, JSON und normale Texte bleiben unverändert. Nur abschalten, wenn ein Plugin solche Werte im Shop benötigt; das Protokoll des Plugins nennt Seite und Feld. Wirkt nur, wenn das Modul „Request-Härtung“ aktiv ist.</description>
+            <description lang="en">Clears values with serialized PHP objects from storefront requests (frontend and widgets). Browsers do not send such values in normal operation. Serialized lists without objects, JSON and ordinary text are not changed. Only switch it off if a plugin needs such values in the storefront; the plugin's log names the page and the field. Only takes effect if the module "Request hardening" is enabled.</description>
+        </element>
+
+        <element type="boolean">
             <name>storefrontPostOnlyEnabled</name>
             <label lang="de">Merkzettel und Vergleich nur per POST</label>
             <label lang="en">Notepad and comparison only with POST</label>

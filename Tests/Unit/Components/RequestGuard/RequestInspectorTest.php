@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Sw5CommunitySecurity\Tests\Unit\Components\RequestGuard;
 
 use PHPUnit\Framework\TestCase;
+use stdClass;
 use Sw5CommunitySecurity\Components\RequestGuard\RequestInspector;
 use Sw5CommunitySecurity\Components\TemplateGuard\Finding;
 use Sw5CommunitySecurity\Components\TemplateGuard\TemplateInspector;
@@ -86,6 +87,42 @@ final class RequestInspectorTest extends TestCase
 
         static::assertContains([RequestInspector::RULE_TOO_DEEP], $removed);
         static::assertNotSame(['deep' => $value], $cleaned);
+    }
+
+    public function testSerializedObjectsAreCleared(): void
+    {
+        $input = [
+            'object' => serialize(new stdClass()),
+            'nested' => ['list' => serialize(['a' => 1, 'b' => new stdClass()])],
+            'plain' => serialize(['a' => 1, 'b' => 'text']),
+            'text' => 'Muster',
+        ];
+
+        [$cleaned, $removed] = $this->inspector()->clean($input, 'cookie');
+
+        static::assertSame(['object' => null, 'nested' => ['list' => null], 'plain' => $input['plain'], 'text' => 'Muster'], $cleaned);
+        static::assertSame([
+            'cookie.object' => [RequestInspector::RULE_SERIALIZED_OBJECT],
+            'cookie.nested.list' => [RequestInspector::RULE_SERIALIZED_OBJECT],
+        ], $removed);
+    }
+
+    public function testKeysWithSerializedObjectsAreRemoved(): void
+    {
+        [$cleaned, $removed] = $this->inspector()->clean([serialize(new stdClass()) => 'x', 'ok' => 'y'], 'post');
+
+        static::assertSame(['ok' => 'y'], $cleaned);
+        static::assertSame(['post.[key]' => [RequestInspector::RULE_SERIALIZED_OBJECT]], $removed);
+    }
+
+    public function testSerializedObjectsAreKeptIfSwitchedOff(): void
+    {
+        $input = ['object' => serialize(new stdClass()), 'name' => '{fetch file="sw5cs-marker.txt"}'];
+
+        [$cleaned, $removed] = $this->inspector()->clean($input, 'post', false);
+
+        static::assertSame(['object' => $input['object'], 'name' => null], $cleaned);
+        static::assertArrayNotHasKey('post.object', $removed);
     }
 
     private function inspector(): RequestInspector
