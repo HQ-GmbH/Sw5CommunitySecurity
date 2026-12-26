@@ -23,7 +23,9 @@ use Shopware_Components_Acl;
 use Sw5CommunitySecurity\Components\Compat\ActionEvent;
 use Sw5CommunitySecurity\Components\Config\DefaultShopConfigSource;
 use Sw5CommunitySecurity\Components\Database\RowReader;
+use Sw5CommunitySecurity\Components\Database\ShopHosts;
 use Sw5CommunitySecurity\Components\LinkGuard\ConfirmationPurpose;
+use Sw5CommunitySecurity\Components\LinkGuard\EmbeddedAddress;
 use Sw5CommunitySecurity\Components\LinkGuard\EmotionVisibility;
 use Sw5CommunitySecurity\Components\LinkGuard\NewsletterLinks;
 use Sw5CommunitySecurity\Components\Secret\InstallationSecret;
@@ -43,6 +45,8 @@ use Zend_Acl_Role_Interface;
  *   hooked: it declares no parameters, so a hook would lose them.
  * - Shopping worlds that are inactive or outside their period are not
  *   delivered by the widget (EmotionVisibility).
+ * - Embedded payment pages on other servers do not get the session id of the
+ *   customer (EmbeddedAddress).
  */
 final class LinkGuardSubscriber implements SubscriberInterface
 {
@@ -71,6 +75,11 @@ final class LinkGuardSubscriber implements SubscriberInterface
     /**
      * @readonly
      */
+    private ShopHosts $shopHosts;
+
+    /**
+     * @readonly
+     */
     private ContainerInterface $container;
 
     /**
@@ -80,11 +89,12 @@ final class LinkGuardSubscriber implements SubscriberInterface
 
     private bool $isEmotionHidden = false;
 
-    public function __construct(DefaultShopConfigSource $config, InstallationSecret $secret, RowReader $rows, ContainerInterface $container, LoggerInterface $logger)
+    public function __construct(DefaultShopConfigSource $config, InstallationSecret $secret, RowReader $rows, ShopHosts $shopHosts, ContainerInterface $container, LoggerInterface $logger)
     {
         $this->config = $config;
         $this->secret = $secret;
         $this->rows = $rows;
+        $this->shopHosts = $shopHosts;
         $this->container = $container;
         $this->logger = $logger;
     }
@@ -101,8 +111,19 @@ final class LinkGuardSubscriber implements SubscriberInterface
             self::NEWSLETTER . '::trackFilter::after' => 'onNewsletterText',
             self::NEWSLETTER . '::altFilter::after' => 'onNewsletterText',
             'Enlight_Controller_Action_Widgets_Emotion_index' => 'onEmotion',
+            'Enlight_Controller_Action_PostDispatch_Frontend_Checkout' => 'onCheckout',
             'Enlight_Controller_Action_PostDispatch_Widgets_Emotion' => ['onAfterEmotion', self::POST_DISPATCH_POSITION],
         ];
+    }
+
+    public function onCheckout(Enlight_Controller_ActionEventArgs $args): void
+    {
+        // Shopware 5.6 declares View() as nullable.
+        $view = $args->getSubject()->View();
+        $address = $view !== null ? $view->getAssign('sEmbedded') : null;
+        if ($view !== null && \is_string($address) && $address !== '' && $this->isEnabled()) {
+            $view->assign('sEmbedded', EmbeddedAddress::withoutForeignSession($address, $this->shopHosts->all()));
+        }
     }
 
     public function onStorefrontRequest(Enlight_Controller_ActionEventArgs $args): void

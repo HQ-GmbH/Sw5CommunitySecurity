@@ -21,7 +21,10 @@ namespace Sw5CommunitySecurity\Components\OutputEscape;
  */
 final class MailAddressText
 {
-    private const ADDRESSES = ['billingaddress', 'shippingaddress'];
+    /**
+     * Customer data in the order mail: addresses and bank data.
+     */
+    private const ORDER = ['billingaddress', 'shippingaddress', 'sPaymentTable'];
 
     /**
      * Customer data in the mails about status, documents and passwords.
@@ -45,7 +48,7 @@ final class MailAddressText
      */
     public static function clean(array $context): array
     {
-        return self::cleanLists($context, self::ADDRESSES);
+        return self::cleanLists($context, self::ORDER);
     }
 
     /**

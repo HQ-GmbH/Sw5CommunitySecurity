@@ -43,6 +43,7 @@ final class PluginConfigTest extends TestCase
         static::assertSame('', $config->apiAllowedAddresses);
         static::assertSame('', $config->apiMediaSources);
         static::assertTrue($config->backendAccessGuardEnabled);
+        static::assertTrue($config->numberRangeGuardEnabled);
         static::assertTrue($config->contentGuardEnabled);
         static::assertTrue($config->requestGuardEnabled);
         static::assertFalse($config->storefrontPostOnlyEnabled);
@@ -75,21 +76,23 @@ final class PluginConfigTest extends TestCase
 
     public function testNewModulesAreOnByDefault(): void
     {
-        $off = PluginConfig::fromArray(['apiGuardEnabled' => false, 'linkGuardEnabled' => '0', 'outputEscapeEnabled' => false, 'csvGuardEnabled' => '0', 'formGuardEnabled' => false, 'backendAccessGuardEnabled' => '0']);
+        $off = PluginConfig::fromArray(['apiGuardEnabled' => false, 'linkGuardEnabled' => '0', 'outputEscapeEnabled' => false, 'csvGuardEnabled' => '0', 'formGuardEnabled' => false, 'backendAccessGuardEnabled' => '0', 'numberRangeGuardEnabled' => false]);
         static::assertFalse($off->apiGuardEnabled);
         static::assertFalse($off->linkGuardEnabled);
         static::assertFalse($off->outputEscapeEnabled);
         static::assertFalse($off->csvGuardEnabled);
         static::assertFalse($off->formGuardEnabled);
         static::assertFalse($off->backendAccessGuardEnabled);
+        static::assertFalse($off->numberRangeGuardEnabled);
 
-        $invalid = PluginConfig::fromArray(['apiGuardEnabled' => 'garbage', 'linkGuardEnabled' => 'garbage', 'outputEscapeEnabled' => 'garbage', 'csvGuardEnabled' => 'garbage', 'formGuardEnabled' => 'garbage', 'backendAccessGuardEnabled' => 'garbage']);
+        $invalid = PluginConfig::fromArray(['apiGuardEnabled' => 'garbage', 'linkGuardEnabled' => 'garbage', 'outputEscapeEnabled' => 'garbage', 'csvGuardEnabled' => 'garbage', 'formGuardEnabled' => 'garbage', 'backendAccessGuardEnabled' => 'garbage', 'numberRangeGuardEnabled' => 'garbage']);
         static::assertTrue($invalid->apiGuardEnabled);
         static::assertTrue($invalid->linkGuardEnabled);
         static::assertTrue($invalid->outputEscapeEnabled);
         static::assertTrue($invalid->csvGuardEnabled);
         static::assertTrue($invalid->formGuardEnabled);
         static::assertTrue($invalid->backendAccessGuardEnabled);
+        static::assertTrue($invalid->numberRangeGuardEnabled);
     }
 
     public function testStorefrontPostOnlyIsOptIn(): void

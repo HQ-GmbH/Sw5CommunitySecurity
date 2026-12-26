@@ -17,8 +17,8 @@ use Psr\Log\LoggerInterface;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\StreamProtocolValidatorInterface;
 use Sw5CommunitySecurity\Components\Config\DefaultShopConfigSource;
+use Sw5CommunitySecurity\Components\Database\ShopHosts;
 use Symfony\Component\DependencyInjection\ContainerInterface;
-use Throwable;
 
 /**
  * Decorates Shopware's service "shopware.components.stream_protocol_validator",
@@ -42,6 +42,11 @@ final class ApiMediaSourceValidator implements StreamProtocolValidatorInterface
     /**
      * @readonly
      */
+    private ShopHosts $shopHosts;
+
+    /**
+     * @readonly
+     */
     private ContainerInterface $container;
 
     /**
@@ -49,10 +54,11 @@ final class ApiMediaSourceValidator implements StreamProtocolValidatorInterface
      */
     private LoggerInterface $logger;
 
-    public function __construct(StreamProtocolValidatorInterface $inner, DefaultShopConfigSource $config, ContainerInterface $container, LoggerInterface $logger)
+    public function __construct(StreamProtocolValidatorInterface $inner, DefaultShopConfigSource $config, ShopHosts $shopHosts, ContainerInterface $container, LoggerInterface $logger)
     {
         $this->inner = $inner;
         $this->config = $config;
+        $this->shopHosts = $shopHosts;
         $this->container = $container;
         $this->logger = $logger;
     }
@@ -73,7 +79,7 @@ final class ApiMediaSourceValidator implements StreamProtocolValidatorInterface
 
         $config = $this->config->getForDefaultShop();
         if (!$config->apiGuardEnabled
-            || (new MediaSourcePolicy($config->apiMediaSources, $this->shopHosts(), [HostAddresses::class, 'resolve']))->isAllowed($url)) {
+            || (new MediaSourcePolicy($config->apiMediaSources, $this->shopHosts->all(), [HostAddresses::class, 'resolve']))->isAllowed($url)) {
             return $valid;
         }
 
@@ -89,33 +95,5 @@ final class ApiMediaSourceValidator implements StreamProtocolValidatorInterface
         $request = \is_object($front) && method_exists($front, 'Request') ? $front->Request() : null;
 
         return \is_object($request) && method_exists($request, 'getModuleName') && $request->getModuleName() === 'api';
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function shopHosts(): array
-    {
-        $connection = $this->container->get('dbal_connection');
-        if (!\is_object($connection) || !method_exists($connection, 'fetchAll')) {
-            return [];
-        }
-
-        try {
-            $rows = $connection->fetchAll('SELECT host, hosts FROM s_core_shops');
-        } catch (Throwable $e) {
-            return [];
-        }
-
-        $hosts = [];
-        foreach (\is_array($rows) ? $rows : [] as $row) {
-            foreach (\is_array($row) ? $row : [] as $value) {
-                foreach (\is_string($value) ? explode("\n", $value) : [] as $host) {
-                    $hosts[] = trim($host);
-                }
-            }
-        }
-
-        return $hosts;
     }
 }
