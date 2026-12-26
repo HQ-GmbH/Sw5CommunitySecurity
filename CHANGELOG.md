@@ -9,6 +9,25 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+## [0.4.17] - 2026-12-26
+
+### Neu
+- Modul „Nummernkreise“ (Option `numberRangeGuardEnabled`, standardmäßig an): Bestell-, Kunden- und Belegnummern werden nicht mehr doppelt vergeben, wenn während eingehender Bestellungen die Nummernkreise gespeichert oder abgebrochene Bestellungen umgewandelt werden.
+
+### Sicherheit
+- Links und Codes: Eingebettete Zahlungsseiten auf fremden Servern erhalten die Sitzungskennung des Kunden nicht mehr.
+- Backend: Plugin-Manager und Textbausteine zeigen Namen, Hersteller und Titel als Text.
+- Textausgabe: Bankdaten in der Bestellmail werden wie Adressen ohne Markup ausgegeben.
+
+Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de
+
+### Hinweise zum Update
+- Zeigt das Formular der Nummernkreise einen veralteten Stand, lehnt das Backend eine niedrigere Nummer mit einer Meldung ab und lädt den aktuellen Stand. Bewusst gesetzte Nummern bleiben möglich.
+- Bindet eine Zahlungsart eine Seite eines fremden Servers im Kassenbereich ein (Feld „URL für iFrame“ der Zahlungsart), fehlt dort der Parameter `sCoreId`. Bitte eine Testbestellung mit dieser Zahlungsart ausführen. Seiten unter den Domains des Shops erhalten ihn weiter.
+
+### Tests
+- Unit-Tests für Nummernkreise und eingebettete Seiten; Integrationstest um das Speichern der Nummernkreise und das Umwandeln abgebrochener Bestellungen erweitert.
+
 ## [0.4.16] - 2026-12-25
 
 ### Sicherheit

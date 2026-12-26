@@ -42,7 +42,8 @@ Components/
   UploadGuard/     UploadInspector, SvgInspector           Prüfregeln für Uploads und SVG-Bilder
   ApiGuard/        ApiPrivileges, ApiAnswer, ApiUserName   Rechte und Antworten der REST-API
   LinkGuard/       ConfirmationPurpose, NewsletterLinks,   Bestätigungscodes, Newsletter-Links,
-                   EmotionVisibility                       Sichtbarkeit von Einkaufswelten
+                   EmotionVisibility, EmbeddedAddress      Sichtbarkeit von Einkaufswelten, Zahlungsseiten
+  NumberRange/     NumberChange                            Entscheidung beim Speichern eines Nummernkreises
   OutputEscape/    OutputEscapeRules, MailAddressText      Regeln für den Smarty-Postfilter, Adressen der Bestellmail
   CsvGuard/        CsvFormulaGuard                         Formeln in CSV-Exporten
   Secret/          InstallationSecret                      Geheimwert des Shops (eigene Tabelle)
@@ -59,7 +60,7 @@ Components/
                    TwoFactorStore, DbTwoFactorStore, …     (RFC 6238, Sperre, Speicherung)
   PasswordPolicy/  PasswordPolicy                          Passwortregeln für Backend-Konten
   Messages/        MessageCatalog, MessageFormatter, …     Textbausteine, HTML-Maskierung
-  Database/        RowReader                               lesender Datenbankzugriff
+  Database/        RowReader, ShopHosts                    lesender Datenbankzugriff, Domains des Shops
   Compat/Sw56, Compat/Sw57                                 Adapter für Shopware 5.6 bzw. 5.7
 Subscriber/
   SecurityHeaderSubscriber        Modul „HTTP-Security-Header“
@@ -69,7 +70,8 @@ Subscriber/
   RequestGuardSubscriber          Modul „Request-Härtung“: Shop-Anfragen bereinigen
   UploadGuardSubscriber           Modul „Upload-Härtung“
   ApiGuardSubscriber              Modul „REST-API-Härtung“
-  LinkGuardSubscriber             Modul „Links und Codes“: Bestätigungscodes, Newsletter, Einkaufswelten
+  LinkGuardSubscriber             Modul „Links und Codes“: Bestätigungscodes, Newsletter, Einkaufswelten, Zahlungsseiten
+  NumberRangeSubscriber           Modul „Nummernkreise“: Sperre beim Speichern und Umwandeln
   FormGuardSubscriber             Modul „Formulare“: gleiche Antworten, Textfelder
   RandomCodeSubscriber            Modul „Links und Codes“: Gutscheincodes, Namen von Belegdateien
   CsvGuardSubscriber              Modul „CSV-Exporte“
@@ -164,6 +166,14 @@ Shopware 5.7 liefert Smarty 3.1.12 mit, für das mehrere Sicherheitslücken beka
 - **PHP-Info:** `phpinfo()` ohne `INFO_ENVIRONMENT` und `INFO_VARIABLES`; Abschnitte des Apache-Moduls und Zugangsdaten in Einstellungen wie `session.save_path` entfernt `PhpInfoReport`.
 - **Formulare und Import:** `SelectOptions` maskiert die Einträge im fertigen HTML des Formulars. `ArchiveLimits` liest das Inhaltsverzeichnis des Archivs beim Hochladen und vor dem Entpacken.
 - **Grenzen:** PHP löst den Namen beim Öffnen erneut auf und folgt Weiterleitungen; beides sieht die Prüfung nicht. Wer das ausschließen muss, beschränkt ausgehende Verbindungen des Servers per Firewall.
+
+### 3.2g Nummernkreise, eingebettete Zahlungsseiten (ab 0.4.17)
+
+- **Nummernkreise (`numberRangeGuardEnabled`):** Die Kasse sperrt den Nummernkreis beim Hochzählen (`NumberRangeIncrementer`, `SELECT … FOR UPDATE`). Zwei Backend-Aktionen lesen und schreiben ihn ohne Sperre: `Config::saveValuesAction()` und `CanceledOrder::convertOrderAction()`. `NumberRangeSubscriber` öffnet davor eine Transaktion, sperrt die Zeile und schließt die Transaktion in `PostDispatch`; nach einer Ausnahme rollt der Aufruf des Fehler-Controllers sie zurück.
+- **Formular:** Das Ext-JS-Modell sendet über den vorgesehenen Block `backend/config/model/form/number/fields` zusätzlich die Nummer, mit der das Formular geöffnet wurde. `NumberChange` entscheidet: unveränderte Nummer → aktueller Stand bleibt; höhere Nummer → wird übernommen; niedrigere Nummer → nur, wenn das Formular den aktuellen Stand zeigte, sonst Meldung. Aufrufe ohne das Feld dürfen die Nummer nicht senken.
+- **Eingebettete Zahlungsseiten (`linkGuardEnabled`):** Shopware hängt an die Adresse des Rahmens immer `sCoreId` an. `EmbeddedAddress` entfernt den Parameter, wenn der Host nicht zu den Domains aus `s_core_shops` gehört. Ältere Zahlungsmodule auf Seiten des Shops laden die Sitzung daraus und erhalten ihn weiter.
+- **Backend-Ansichten:** `backend/sw5cs_backend_output/index/header.tpl` übergibt den Ansichten des Plugin-Managers eine Kopie des Datensatzes mit kodierten Namen. Beschreibung, Änderungsliste und Anleitung eines Plugins sind bewusst HTML und bleiben unverändert.
+- **Grenze:** Plugins, die einen Nummernkreis selbst per SQL ohne Sperre hochzählen, erfasst das Modul nicht.
 
 ### 3.2a Inhaltsprüfung
 
