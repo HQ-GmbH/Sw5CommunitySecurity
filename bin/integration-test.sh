@@ -1145,6 +1145,37 @@ if grep -q 'AntiXSS' "${shopware_root}/engine/Shopware/Plugins/Default/Frontend/
 fi
 echo "  ok: removal of tags can be switched off on its own"
 set_config requestGuardStripMarkup true
+apply_changes
+# Identifiers in the checkout; the log shows whether a value was cleared.
+checkout_request() {
+    curl -sS --max-time 60 -G -o /dev/null --data-urlencode "$1=1" --data-urlencode "token=$2" "${base_url}/checkout/cart"
+}
+identifier_entries() {
+    cat "${plugin_logs[@]}" 2> /dev/null | grep -c '"query.token":\["identifier"\]' || true
+}
+identifiers_before="$(identifier_entries)"
+checkout_request expressCheckout 'EC-5AB12345_sw5cs'
+checkout_request sw5csOther 'sw5cs"identifier'
+if [ "$(identifier_entries)" != "${identifiers_before}" ]; then
+    echo "FAIL: ordinary identifier or other request was changed" >&2
+    exit 1
+fi
+checkout_request expressCheckout 'sw5cs"identifier'
+if [ "$(identifier_entries)" -le "${identifiers_before}" ] || grep -q 'sw5cs"identifier\|sw5cs\\"identifier' "${plugin_logs[@]}"; then
+    echo "FAIL: invalid identifier not cleared, or logged with the value" >&2
+    exit 1
+fi
+echo "  ok: identifiers in the checkout are checked"
+set_config requestGuardCheckoutValues false
+apply_changes
+identifiers_before="$(identifier_entries)"
+checkout_request expressCheckout 'sw5cs"identifier'
+if [ "$(identifier_entries)" != "${identifiers_before}" ]; then
+    echo "FAIL: switched-off check of identifiers still clears values" >&2
+    exit 1
+fi
+echo "  ok: check of identifiers can be switched off on its own"
+set_config requestGuardCheckoutValues true
 set_config requestGuardEnabled false
 apply_changes
 storefront_search 'sw5cs-request-marker {fetch file="sw5cs-marker.txt"}'

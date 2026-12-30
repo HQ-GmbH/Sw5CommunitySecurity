@@ -13,12 +13,13 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ### Sicherheit
 - Request-Härtung: Werte aus Shop-Anfragen werden nach Shopwares Eingabefilter zusätzlich bereinigt (neue Option `requestGuardStripMarkup`, standardmäßig an). Passwortfelder und normale Texte bleiben unverändert.
+- Request-Härtung: strengere Prüfung von Kennungen in der Kasse (neue Option `requestGuardCheckoutValues`, standardmäßig an).
 - Backend: strengere Prüfung von Angaben in Listen (Modul „Backend-Zugriffe“) und sicherere Ausgabe von Beschriftungen und Hilfetexten. Einfache Formatierungen und Links in Hilfetexten bleiben erhalten.
 
 Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de
 
 ### Hinweise zum Update
-- Arbeitet ein Plugin im Shop nach dem Update nicht mehr richtig, im Protokoll des Plugins nach `markup` suchen. Der Eintrag nennt Seite und Feld. Die Prüfung lässt sich einzeln abschalten.
+- Arbeitet ein Plugin im Shop nach dem Update nicht mehr richtig, im Protokoll des Plugins nach `markup` und `identifier` suchen. Der Eintrag nennt Seite und Feld. Beide Prüfungen der Request-Härtung lassen sich einzeln abschalten.
 
 ### Tests
 - Unit-Tests und Integrationstest erweitert.

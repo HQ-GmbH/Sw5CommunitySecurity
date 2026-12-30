@@ -230,6 +230,15 @@
         </element>
 
         <element type="boolean">
+            <name>requestGuardCheckoutValues</name>
+            <label lang="de">Request-Härtung: Kennungen in der Kasse prüfen</label>
+            <label lang="en">Request hardening: check identifiers in the checkout</label>
+            <value>true</value>
+            <description lang="de">Leert in der Kasse Kennungen, wenn sie andere Zeichen als Buchstaben, Ziffern, Punkt, Bindestrich, Unterstrich und Tilde enthalten. Echte Kennungen bestehen nur aus diesen Zeichen. Wirkt nur, wenn das Modul „Request-Härtung“ aktiv ist.</description>
+            <description lang="en">Clears identifiers in the checkout if they contain characters other than letters, digits, dot, hyphen, underscore and tilde. Real identifiers only consist of these characters. Only takes effect if the module "Request hardening" is enabled.</description>
+        </element>
+
+        <element type="boolean">
             <name>storefrontPostOnlyEnabled</name>
             <label lang="de">Merkzettel und Vergleich nur per POST</label>
             <label lang="en">Notepad and comparison only with POST</label>

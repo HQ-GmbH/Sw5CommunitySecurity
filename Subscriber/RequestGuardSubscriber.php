@@ -19,6 +19,7 @@ use Enlight_Controller_Request_RequestHttp;
 use Psr\Log\LoggerInterface;
 use Sw5CommunitySecurity\Components\Config\DefaultShopConfigSource;
 use Sw5CommunitySecurity\Components\Config\PluginConfig;
+use Sw5CommunitySecurity\Components\RequestGuard\CheckoutReturnValues;
 use Sw5CommunitySecurity\Components\RequestGuard\InputFilterSettings;
 use Sw5CommunitySecurity\Components\RequestGuard\MarkupStripper;
 use Sw5CommunitySecurity\Components\RequestGuard\RequestInspector;
@@ -27,7 +28,8 @@ use Sw5CommunitySecurity\Components\RequestGuard\RequestInspector;
  * Module "Request hardening": clears values with Smarty constructs of known
  * Smarty vulnerabilities and serialized PHP objects from storefront requests
  * (see RequestInspector). Also cleans values after the input filter
- * (MarkupStripper).
+ * (MarkupStripper) and checks identifiers in the checkout
+ * (CheckoutReturnValues).
  *
  * Runs at Enlight_Controller_Front_RouteShutdown like Shopware's input filter
  * (engine/Shopware/Plugins/Default/Frontend/InputFilter/Bootstrap.php,
@@ -193,8 +195,9 @@ final class RequestGuardSubscriber implements SubscriberInterface
                 (string) $request->getActionName(),
             ])));
         }
+        $checkoutValues = $config->requestGuardCheckoutValues && (bool) $request->getParam(CheckoutReturnValues::MARKER, false);
 
-        return function (array $values, string $prefix) use ($config, $keepTags): array {
+        return function (array $values, string $prefix) use ($config, $keepTags, $checkoutValues): array {
             // Tags first: removing them must not leave behind what the other checks look for.
             $markup = [];
             if ($keepTags !== null) {
@@ -202,6 +205,11 @@ final class RequestGuardSubscriber implements SubscriberInterface
             }
             [$values, $removed] = $this->inspector->clean($values, $prefix, $config->requestGuardSerializedObjects);
             $removed += $markup;
+            // getParam() reads query, post and route parameters; $_REQUEST mirrors them.
+            if ($checkoutValues && !\in_array($prefix, ['cookie', 'server'], true)) {
+                [$values, $found] = CheckoutReturnValues::clean($values, $prefix);
+                $removed = $found + $removed;
+            }
 
             return [$values, $removed];
         };
