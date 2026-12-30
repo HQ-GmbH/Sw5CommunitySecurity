@@ -1485,11 +1485,12 @@ fetch_with_login "${base_url}/backend/Systeminfo/info"
 expect_marker yes 'PHP Version' "PHP info is shown"
 expect_marker no 'Environment</h2>\|PHP Variables</h2>' "PHP info contains no environment and no request values"
 
-# Snippet list: sorting only by its columns.
+# Snippet list: sorting only by its columns. Compared by namespace: rows with
+# the same namespace have no fixed order.
 snippet_list() {
     backend_post Snippet/getSnippets -G --data-urlencode 'filter=[]' --data-urlencode "sort=[{\"property\":\"$1\",\"direction\":\"$2\"}]" \
         -d start=0 -d limit=5 -d localeId=1 -d shopId=1
-    php -r '$answer = json_decode(file_get_contents($argv[1]), true); echo empty($answer["success"]) ? "error" : json_encode(array_column($answer["data"], "id"));' "${backend_response}"
+    php -r '$answer = json_decode(file_get_contents($argv[1]), true); echo empty($answer["success"]) ? "error" : json_encode(array_column($answer["data"], "namespace"));' "${backend_response}"
 }
 sorted_by_default="$(snippet_list 'sw5cs-unknown' ASC)"
 sorted_by_name="$(snippet_list name DESC)"
@@ -1497,8 +1498,9 @@ if [[ "${sorted_by_default}" == "error" || "${sorted_by_name}" == "error" || "${
     echo "FAIL: snippet list is not sorted by its columns any more" >&2
     exit 1
 fi
-if [[ "$(snippet_list 'length(name)' DESC)" != "${sorted_by_default}" ]]; then
-    echo "FAIL: snippet list accepts other sorting" >&2
+sorted_by_other="$(snippet_list 'length(name)' DESC)"
+if [[ "${sorted_by_other}" != "${sorted_by_default}" ]]; then
+    echo "FAIL: snippet list accepts other sorting: ${sorted_by_other} instead of ${sorted_by_default}" >&2
     exit 1
 fi
 echo "  ok: snippet list is only sorted by its columns"
