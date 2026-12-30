@@ -953,6 +953,7 @@ expect_backend_app "shop pages module shows rejections when saving" "sw5csSiteSa
 curl -sS --max-time 60 -c "${cookie_jar}" -b "${cookie_jar}" -o "${backend_response}" "${base_url}/backend/"
 expect_backend_app "backend editor removes script from loaded content" "sw5csEditorGuard"
 expect_backend_app "backend views show stored values as text" "sw5csBackendOutput"
+expect_backend_app "help texts of form fields are shown without script" "sw5csCleanHtml = clean"
 expect_backend_app "grid cells without renderer are shown as text" "wrap(prototype, 'prepareData'"
 api_key="$(php "${script_dir}/../Tests/Integration/api-key.php" "${shopware_root}" "${SW_ADMIN_USER}" set)"
 api_status="$(curl -sS --max-time 60 -o "${backend_response}" -w '%{http_code}' -u "${SW_ADMIN_USER}:${api_key}" \
@@ -1120,6 +1121,61 @@ if grep -q 'sw5cs-request-marker' "${search_page}"; then
 fi
 echo "  ok: removal of objects can be switched off on its own"
 set_config requestGuardSerializedObjects true
+# Values are cleaned once more after the input filter.
+apply_changes
+storefront_search '&lt;b&gt;sw5cs-tag-marker&lt;/b&gt;'
+if ! grep -q 'sw5cs-tag-marker' "${search_page}" || grep -qi '&lt;b&gt;sw5cs-tag-marker' "${search_page}"; then
+    echo "FAIL: tag remains after the input filter, or the text was removed as well" >&2
+    exit 1
+fi
+storefront_search 'sw5cs-size 5 < 10 > 3'
+if ! grep -q 'sw5cs-size 5 &lt; 10 &gt; 3' "${search_page}"; then
+    echo "FAIL: ordinary comparison signs were changed" >&2
+    exit 1
+fi
+echo "  ok: tags are removed after the input filter, text is kept"
+set_config requestGuardStripMarkup false
+apply_changes
+storefront_search '&lt;b&gt;sw5cs-tag-marker&lt;/b&gt;'
+# Only makes a difference in Shopware 5.7.
+if grep -q 'AntiXSS' "${shopware_root}/engine/Shopware/Plugins/Default/Frontend/InputFilter/Bootstrap.php" \
+    && ! grep -qi '&lt;b&gt;sw5cs-tag-marker' "${search_page}"; then
+    echo "FAIL: switched-off removal of tags still removes them" >&2
+    exit 1
+fi
+echo "  ok: removal of tags can be switched off on its own"
+set_config requestGuardStripMarkup true
+apply_changes
+# Identifiers in the checkout; the log shows whether a value was cleared.
+checkout_request() {
+    curl -sS --max-time 60 -G -o /dev/null --data-urlencode "$1=1" --data-urlencode "token=$2" "${base_url}/checkout/cart"
+}
+identifier_entries() {
+    cat "${plugin_logs[@]}" 2> /dev/null | grep -c '"query.token":\["identifier"\]' || true
+}
+identifiers_before="$(identifier_entries)"
+checkout_request expressCheckout 'EC-5AB12345_sw5cs'
+checkout_request sw5csOther 'sw5cs"identifier'
+if [ "$(identifier_entries)" != "${identifiers_before}" ]; then
+    echo "FAIL: ordinary identifier or other request was changed" >&2
+    exit 1
+fi
+checkout_request expressCheckout 'sw5cs"identifier'
+if [ "$(identifier_entries)" -le "${identifiers_before}" ] || grep -q 'sw5cs"identifier\|sw5cs\\"identifier' "${plugin_logs[@]}"; then
+    echo "FAIL: invalid identifier not cleared, or logged with the value" >&2
+    exit 1
+fi
+echo "  ok: identifiers in the checkout are checked"
+set_config requestGuardCheckoutValues false
+apply_changes
+identifiers_before="$(identifier_entries)"
+checkout_request expressCheckout 'sw5cs"identifier'
+if [ "$(identifier_entries)" != "${identifiers_before}" ]; then
+    echo "FAIL: switched-off check of identifiers still clears values" >&2
+    exit 1
+fi
+echo "  ok: check of identifiers can be switched off on its own"
+set_config requestGuardCheckoutValues true
 set_config requestGuardEnabled false
 apply_changes
 storefront_search 'sw5cs-request-marker {fetch file="sw5cs-marker.txt"}'
@@ -1428,6 +1484,26 @@ fi
 fetch_with_login "${base_url}/backend/Systeminfo/info"
 expect_marker yes 'PHP Version' "PHP info is shown"
 expect_marker no 'Environment</h2>\|PHP Variables</h2>' "PHP info contains no environment and no request values"
+
+# Snippet list: sorting only by its columns. Compared by namespace: rows with
+# the same namespace have no fixed order.
+snippet_list() {
+    backend_post Snippet/getSnippets -G --data-urlencode 'filter=[]' --data-urlencode "sort=[{\"property\":\"$1\",\"direction\":\"$2\"}]" \
+        -d start=0 -d limit=5 -d localeId=1 -d shopId=1
+    php -r '$answer = json_decode(file_get_contents($argv[1]), true); echo empty($answer["success"]) ? "error" : json_encode(array_column($answer["data"], "namespace"));' "${backend_response}"
+}
+sorted_by_default="$(snippet_list 'sw5cs-unknown' ASC)"
+sorted_by_name="$(snippet_list name DESC)"
+if [[ "${sorted_by_default}" == "error" || "${sorted_by_name}" == "error" || "${sorted_by_default}" == "${sorted_by_name}" ]]; then
+    echo "FAIL: snippet list is not sorted by its columns any more" >&2
+    exit 1
+fi
+sorted_by_other="$(snippet_list 'length(name)' DESC)"
+if [[ "${sorted_by_other}" != "${sorted_by_default}" ]]; then
+    echo "FAIL: snippet list accepts other sorting: ${sorted_by_other} instead of ${sorted_by_default}" >&2
+    exit 1
+fi
+echo "  ok: snippet list is only sorted by its columns"
 
 php -r '
     foreach ([["large", 5001], ["small", 2]] as [$name, $files]) {

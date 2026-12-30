@@ -221,6 +221,24 @@
         </element>
 
         <element type="boolean">
+            <name>requestGuardStripMarkup</name>
+            <label lang="de">Request-Härtung: Werte zusätzlich bereinigen</label>
+            <label lang="en">Request hardening: additional cleaning of values</label>
+            <value>true</value>
+            <description lang="de">Bereinigt im Shop (Frontend und Widgets) Werte aus Anfragen nach Shopwares Eingabefilter ein weiteres Mal. Wirkt nur, wenn der Eingabefilter aktiv und dort „Global strip_tags verwenden“ eingeschaltet ist. Passwortfelder und Felder, die der Eingabefilter ausnimmt, bleiben unverändert, ebenso normale Texte. Wirkt nur, wenn das Modul „Request-Härtung“ aktiv ist.</description>
+            <description lang="en">Cleans values of storefront requests (frontend and widgets) once more after Shopware's input filter. Only takes effect if the input filter is active and its option "strip_tags" is on. Password fields and fields the input filter exempts are not changed, nor is ordinary text. Only takes effect if the module "Request hardening" is enabled.</description>
+        </element>
+
+        <element type="boolean">
+            <name>requestGuardCheckoutValues</name>
+            <label lang="de">Request-Härtung: Kennungen in der Kasse prüfen</label>
+            <label lang="en">Request hardening: check identifiers in the checkout</label>
+            <value>true</value>
+            <description lang="de">Leert in der Kasse Kennungen, wenn sie andere Zeichen als Buchstaben, Ziffern, Punkt, Bindestrich, Unterstrich und Tilde enthalten. Echte Kennungen bestehen nur aus diesen Zeichen. Wirkt nur, wenn das Modul „Request-Härtung“ aktiv ist.</description>
+            <description lang="en">Clears identifiers in the checkout if they contain characters other than letters, digits, dot, hyphen, underscore and tilde. Real identifiers only consist of these characters. Only takes effect if the module "Request hardening" is enabled.</description>
+        </element>
+
+        <element type="boolean">
             <name>storefrontPostOnlyEnabled</name>
             <label lang="de">Merkzettel und Vergleich nur per POST</label>
             <label lang="en">Notepad and comparison only with POST</label>

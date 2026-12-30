@@ -18,12 +18,18 @@ use Enlight_Controller_EventArgs;
 use Enlight_Controller_Request_RequestHttp;
 use Psr\Log\LoggerInterface;
 use Sw5CommunitySecurity\Components\Config\DefaultShopConfigSource;
+use Sw5CommunitySecurity\Components\Config\PluginConfig;
+use Sw5CommunitySecurity\Components\RequestGuard\CheckoutReturnValues;
+use Sw5CommunitySecurity\Components\RequestGuard\InputFilterSettings;
+use Sw5CommunitySecurity\Components\RequestGuard\MarkupStripper;
 use Sw5CommunitySecurity\Components\RequestGuard\RequestInspector;
 
 /**
  * Module "Request hardening": clears values with Smarty constructs of known
  * Smarty vulnerabilities and serialized PHP objects from storefront requests
- * (see RequestInspector).
+ * (see RequestInspector). Also cleans values after the input filter
+ * (MarkupStripper) and checks identifiers in the checkout
+ * (CheckoutReturnValues).
  *
  * Runs at Enlight_Controller_Front_RouteShutdown like Shopware's input filter
  * (engine/Shopware/Plugins/Default/Frontend/InputFilter/Bootstrap.php,
@@ -49,12 +55,18 @@ final class RequestGuardSubscriber implements SubscriberInterface
     /**
      * @readonly
      */
+    private InputFilterSettings $inputFilter;
+
+    /**
+     * @readonly
+     */
     private LoggerInterface $logger;
 
-    public function __construct(DefaultShopConfigSource $config, RequestInspector $inspector, LoggerInterface $logger)
+    public function __construct(DefaultShopConfigSource $config, RequestInspector $inspector, InputFilterSettings $inputFilter, LoggerInterface $logger)
     {
         $this->config = $config;
         $this->inspector = $inspector;
+        $this->inputFilter = $inputFilter;
         $this->logger = $logger;
     }
 
@@ -81,24 +93,24 @@ final class RequestGuardSubscriber implements SubscriberInterface
             return;
         }
 
-        $serializedObjects = $config->requestGuardSerializedObjects;
+        $clean = $this->cleaner($request, $config);
         $removed = [];
 
-        [$query, $found] = $this->inspector->clean($request->query->all(), 'query', $serializedObjects);
+        [$query, $found] = $clean($request->query->all(), 'query');
         if ($found !== []) {
             $request->query->replace($query);
             $_GET = $query;
             $removed += $found;
         }
 
-        [$post, $found] = $this->inspector->clean($request->request->all(), 'post', $serializedObjects);
+        [$post, $found] = $clean($request->request->all(), 'post');
         if ($found !== []) {
             $request->request->replace($post);
             $_POST = $post;
             $removed += $found;
         }
 
-        [$cookies, $found] = $this->inspector->clean($request->cookies->all(), 'cookie', $serializedObjects);
+        [$cookies, $found] = $clean($request->cookies->all(), 'cookie');
         if ($found !== []) {
             $request->cookies->replace($cookies);
             $_COOKIE = $cookies;
@@ -109,7 +121,7 @@ final class RequestGuardSubscriber implements SubscriberInterface
         // templates read as $smarty.request; Shopware's input filter cleans it
         // too. Not logged separately, its values are already logged above.
         if ($removed !== []) {
-            [$requestValues] = $this->inspector->clean($_REQUEST, 'request', $serializedObjects);
+            [$requestValues] = $clean($_REQUEST, 'request');
             $_REQUEST = $requestValues;
         }
 
@@ -118,26 +130,34 @@ final class RequestGuardSubscriber implements SubscriberInterface
         // read from the server bag. Shopware's input filter clears matching
         // values there as well (Plugins/Default/Frontend/InputFilter/Bootstrap.php).
         $server = $request->server->all();
-        [$cleanServer, $found] = $this->inspector->clean($server, 'server', $serializedObjects);
+        [$cleanServer, $found] = $clean($server, 'server');
         if ($found !== []) {
             $request->server->replace($cleanServer);
             foreach ($server as $name => $value) {
-                if (!\is_string($name) || $value === null || ($cleanServer[$name] ?? null) !== null) {
+                $cleanValue = $cleanServer[$name] ?? null;
+                if (!\is_string($name) || $value === null || $cleanValue === $value) {
                     continue;
                 }
                 if (strpos($name, 'HTTP_') === 0) {
-                    $request->headers->remove(strtr(strtolower((string) substr($name, 5)), '_', '-'));
+                    $header = strtr(strtolower((string) substr($name, 5)), '_', '-');
                 } elseif (strpos($name, 'CONTENT_') === 0) {
-                    $request->headers->remove(strtr(strtolower($name), '_', '-'));
+                    $header = strtr(strtolower($name), '_', '-');
+                } else {
+                    continue;
+                }
+                if (\is_string($cleanValue)) {
+                    $request->headers->set($header, $cleanValue);
+                } else {
+                    $request->headers->remove($header);
                 }
             }
             $removed += $found;
         }
-        [$serverGlobal] = $this->inspector->clean($_SERVER, 'server', $serializedObjects);
+        [$serverGlobal] = $clean($_SERVER, 'server');
         $_SERVER = $serverGlobal;
 
         $userParams = $request->getUserParams();
-        [$params, $found] = $this->inspector->clean($userParams, 'param', $serializedObjects);
+        [$params, $found] = $clean($userParams, 'param');
         if ($found !== []) {
             // setParams() only sets the given keys; removed keys are unset
             // one by one (setParam() with null deletes the entry).
@@ -157,6 +177,42 @@ final class RequestGuardSubscriber implements SubscriberInterface
             'source' => self::routePart($request->getModuleName()) . '/' . self::routePart($request->getControllerName()) . '/' . self::routePart($request->getActionName()),
             'rules' => $removed,
         ]);
+    }
+
+    /**
+     * The checks that are switched on, as one function for all sources.
+     *
+     * @return callable(array<array-key, mixed>, string): array{0: array<array-key, mixed>, 1: array<string, list<string>>}
+     */
+    private function cleaner(Enlight_Controller_Request_RequestHttp $request, PluginConfig $config): callable
+    {
+        $sources = [$request->query->all(), $request->request->all(), $request->cookies->all(), $request->server->all(), $request->getUserParams()];
+        $keepTags = null;
+        if ($config->requestGuardStripMarkup && MarkupStripper::isNeededFor($sources)) {
+            $keepTags = $this->inputFilter->fieldsKeepingTags(strtolower(implode('/', [
+                (string) $request->getModuleName(),
+                (string) $request->getControllerName(),
+                (string) $request->getActionName(),
+            ])));
+        }
+        $checkoutValues = $config->requestGuardCheckoutValues && (bool) $request->getParam(CheckoutReturnValues::MARKER, false);
+
+        return function (array $values, string $prefix) use ($config, $keepTags, $checkoutValues): array {
+            // Tags first: removing them must not leave behind what the other checks look for.
+            $markup = [];
+            if ($keepTags !== null) {
+                [$values, $markup] = MarkupStripper::clean($values, $prefix, $keepTags);
+            }
+            [$values, $removed] = $this->inspector->clean($values, $prefix, $config->requestGuardSerializedObjects);
+            $removed += $markup;
+            // getParam() reads query, post and route parameters; $_REQUEST mirrors them.
+            if ($checkoutValues && !\in_array($prefix, ['cookie', 'server'], true)) {
+                [$values, $found] = CheckoutReturnValues::clean($values, $prefix);
+                $removed = $found + $removed;
+            }
+
+            return [$values, $removed];
+        };
     }
 
     /**

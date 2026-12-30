@@ -16,12 +16,13 @@ namespace Sw5CommunitySecurity\Tests\Unit\Metadata;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The editor sanitiser (backend/sw5cs_content_guard/index/header.tpl) repeats
+ * The editor sanitiser (backend/sw5cs_backend_output/index/clean_html.tpl) repeats
  * the rules of HtmlInspector in JavaScript; these checks keep both in step.
  */
 final class ContentGuardEditorScriptTest extends TestCase
 {
-    private const FILE = __DIR__ . '/../../../Resources/views/backend/sw5cs_content_guard/index/header.tpl';
+    private const FILE = __DIR__ . '/../../../Resources/views/backend/sw5cs_backend_output/index/clean_html.tpl';
+    private const EDITOR_FILE = __DIR__ . '/../../../Resources/views/backend/sw5cs_content_guard/index/header.tpl';
 
     public function testScriptAddressesRequireTheColonLikeTheServerCheck(): void
     {
@@ -45,7 +46,7 @@ final class ContentGuardEditorScriptTest extends TestCase
     {
         static::assertStringContainsString(
             "createGrowlMessage('', Ext.String.htmlEncode(window.sw5csEditorNotice), '')",
-            $this->script(),
+            (string) file_get_contents(self::EDITOR_FILE),
         );
     }
 

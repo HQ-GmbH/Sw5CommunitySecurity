@@ -24,6 +24,7 @@ use Sw5CommunitySecurity\Components\BackendAccess\BackendRights;
 use Sw5CommunitySecurity\Components\BackendAccess\MailExampleData;
 use Sw5CommunitySecurity\Components\BackendAccess\PhpInfoReport;
 use Sw5CommunitySecurity\Components\BackendAccess\ResponseFields;
+use Sw5CommunitySecurity\Components\BackendAccess\SnippetSorting;
 use Sw5CommunitySecurity\Components\Compat\ActionEvent;
 use Sw5CommunitySecurity\Components\Config\DefaultShopConfigSource;
 use Sw5CommunitySecurity\Components\FieldGuard\RouteName;
@@ -43,6 +44,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * - Mail templates: roles without the right customer/update see example
  *   values instead of the data of the last mail.
  * - PHP info without environment and request values.
+ * - Snippet list: sorting only by the columns of the list.
  */
 final class BackendAccessSubscriber implements SubscriberInterface
 {
@@ -91,6 +93,7 @@ final class BackendAccessSubscriber implements SubscriberInterface
             'Enlight_Controller_Action_PreDispatch_Backend_Order' => 'onFileRequest',
             'Enlight_Controller_Action_PreDispatch_Backend_Log' => 'onFileRequest',
             'Enlight_Controller_Action_PreDispatch_Backend_Mail' => 'onMailRequest',
+            'Enlight_Controller_Action_PreDispatch_Backend_Snippet' => 'onSnippetList',
             'Enlight_Controller_Action_PostDispatch_Backend_Mail' => 'onAnswer',
             'Enlight_Controller_Action_PostDispatch_Backend_Order' => 'onAnswer',
             'Enlight_Controller_Action_PostDispatch_Backend_Shipping' => 'onAnswer',
@@ -148,6 +151,18 @@ final class BackendAccessSubscriber implements SubscriberInterface
         $mail->setContext(MailExampleData::from($mail->getContext()));
         // These actions only read; the stored variables must never be overwritten.
         $entityManager->getUnitOfWork()->markReadOnly($mail);
+    }
+
+    /**
+     * Shopware has decoded the JSON parameters before this event.
+     */
+    public function onSnippetList(Enlight_Controller_ActionEventArgs $args): void
+    {
+        $request = $args->getRequest();
+        $sorting = $request->getParam('sort');
+        if ($sorting !== null && $this->isEnabled()) {
+            $request->setParam('sort', SnippetSorting::clean($sorting));
+        }
     }
 
     public function onAnswer(Enlight_Controller_ActionEventArgs $args): void
