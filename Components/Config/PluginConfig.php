@@ -267,9 +267,14 @@ final class PluginConfig
     public bool $requestGuardSerializedObjects;
 
     /**
+     * @readonly
+     */
+    public bool $requestGuardStripMarkup;
+
+    /**
      * @param self::OFF|self::CSP_MODE_REPORT_ONLY|self::CSP_MODE_ENFORCE $cspMode
      */
-    private function __construct(bool $securityHeadersEnabled, bool $securityHeadersInBackend, bool $xContentTypeOptions, string $xFrameOptions, string $referrerPolicy, int $hstsMaxAge, bool $hstsIncludeSubDomains, bool $templateGuardEnabled, bool $templateGuardStrictIncludeMath, bool $uploadGuardEnabled, bool $javaScriptEscapeEnabled, bool $protectionFilesAutoRestore, bool $customerSessionSingleLogin, string $customerSessionCookieSameSite, bool $backendTwoFactorEnabled, bool $backendPasswordPolicyEnabled, int $backendPasswordMinLength, string $cspMode, ?string $cspFrontendPolicy, ?string $cspBackendPolicy, ?string $cspReportUri, ?string $permissionsPolicy, string $apiAllowedAddresses, bool $contentGuardEnabled, bool $requestGuardEnabled, bool $storefrontPostOnlyEnabled, bool $pageCacheGuardEnabled, bool $spellingGuardEnabled, bool $apiGuardEnabled, bool $linkGuardEnabled, bool $outputEscapeEnabled, bool $csvGuardEnabled, bool $formGuardEnabled, string $apiMediaSources, bool $backendAccessGuardEnabled, bool $numberRangeGuardEnabled, bool $requestGuardSerializedObjects)
+    private function __construct(bool $securityHeadersEnabled, bool $securityHeadersInBackend, bool $xContentTypeOptions, string $xFrameOptions, string $referrerPolicy, int $hstsMaxAge, bool $hstsIncludeSubDomains, bool $templateGuardEnabled, bool $templateGuardStrictIncludeMath, bool $uploadGuardEnabled, bool $javaScriptEscapeEnabled, bool $protectionFilesAutoRestore, bool $customerSessionSingleLogin, string $customerSessionCookieSameSite, bool $backendTwoFactorEnabled, bool $backendPasswordPolicyEnabled, int $backendPasswordMinLength, string $cspMode, ?string $cspFrontendPolicy, ?string $cspBackendPolicy, ?string $cspReportUri, ?string $permissionsPolicy, string $apiAllowedAddresses, bool $contentGuardEnabled, bool $requestGuardEnabled, bool $storefrontPostOnlyEnabled, bool $pageCacheGuardEnabled, bool $spellingGuardEnabled, bool $apiGuardEnabled, bool $linkGuardEnabled, bool $outputEscapeEnabled, bool $csvGuardEnabled, bool $formGuardEnabled, string $apiMediaSources, bool $backendAccessGuardEnabled, bool $numberRangeGuardEnabled, bool $requestGuardSerializedObjects, bool $requestGuardStripMarkup)
     {
         $this->securityHeadersEnabled = $securityHeadersEnabled;
         $this->securityHeadersInBackend = $securityHeadersInBackend;
@@ -308,6 +313,7 @@ final class PluginConfig
         $this->backendAccessGuardEnabled = $backendAccessGuardEnabled;
         $this->numberRangeGuardEnabled = $numberRangeGuardEnabled;
         $this->requestGuardSerializedObjects = $requestGuardSerializedObjects;
+        $this->requestGuardStripMarkup = $requestGuardStripMarkup;
     }
 
     /**
@@ -353,6 +359,7 @@ final class PluginConfig
             self::toBool($raw['backendAccessGuardEnabled'] ?? null, true),
             self::toBool($raw['numberRangeGuardEnabled'] ?? null, true),
             self::toBool($raw['requestGuardSerializedObjects'] ?? null, true),
+            self::toBool($raw['requestGuardStripMarkup'] ?? null, true),
         );
     }
 

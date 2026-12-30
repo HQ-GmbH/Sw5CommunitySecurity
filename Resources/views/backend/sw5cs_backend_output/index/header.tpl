@@ -8,6 +8,7 @@
    code is never copied: the original methods are wrapped and run unchanged,
    they only receive encoded values or have their output encoded. Only a few
    mail-link renderers are replaced by own minimal renderers (mailLink). *}
+{include file='backend/sw5cs_backend_output/index/clean_html.tpl'}
 {literal}
 <script type="text/javascript">
 (function () {
@@ -434,6 +435,20 @@
                     }
                 });
                 return columns;
+            };
+        });
+    });
+    // List of the selection fields for free text fields (label and help text).
+    onClass('Shopware.form.field.AttributeSingleSelection', function (prototype) {
+        wrap(prototype, 'getComboConfig', function (original) {
+            return function () {
+                var config = original.apply(this, arguments);
+                if (config && !config.tpl && !config.displayField && typeof this.addDynamicDisplayField === 'function') {
+                    config = this.addDynamicDisplayField(config);
+                    // Only the list (HTML); displayTpl fills the text input.
+                    config.tpl = safeTemplate(config.tpl, ['getRecordLabel']);
+                }
+                return config;
             };
         });
     });
@@ -946,6 +961,45 @@
     };
     snippetItems('Shopware.apps.Snippet.view.main.Form', 'getItems');
     snippetItems('Shopware.apps.Snippet.view.main.TranslateForm', 'getItems');
+
+    // Labels, help and support texts of form fields may contain simple HTML
+    // (own snippets do), and Ext JS outputs them as HTML. Texts of free text
+    // fields, content types and plugins are stored data: only script is removed.
+    var withoutScript = function (value) {
+        var cleaned = typeof value === 'string' && window.sw5csCleanHtml ? window.sw5csCleanHtml(value) : null;
+        return cleaned === null ? value : cleaned;
+    };
+    var cleanTexts = function (target, names) {
+        Ext.each(names, function (name) {
+            var cleaned = withoutScript(target[name]);
+            if (cleaned !== target[name]) {
+                target[name] = cleaned;
+            }
+        });
+    };
+    onClass('Ext.AbstractComponent', function (prototype) {
+        wrap(prototype, 'initComponent', function (original) {
+            return function () {
+                cleanTexts(this, ['fieldLabel', 'boxLabel', 'helpTitle', 'helpText', 'supportText']);
+                return original.apply(this, arguments);
+            };
+        });
+    });
+    // Tooltips; the manager is a singleton, so its instance is wrapped.
+    if (Ext.tip && Ext.tip.QuickTipManager) {
+        wrap(Ext.tip.QuickTipManager, 'register', function (original) {
+            return function () {
+                Ext.each(arguments, function (config) {
+                    Ext.each(config, function (entry) {
+                        if (entry && typeof entry === 'object') {
+                            cleanTexts(entry, ['title', 'text']);
+                        }
+                    });
+                });
+                return original.apply(this, arguments);
+            };
+        });
+    }
 
     // Passwords, API keys and export addresses: the original functions use
     // Math.random(). During their call it is replaced by the cryptographic

@@ -54,10 +54,16 @@
             <argument type="service" id="Sw5CommunitySecurity\Components\TemplateGuard\TemplateInspector"/>
         </service>
 
+        <service id="Sw5CommunitySecurity\Components\RequestGuard\InputFilterSettings"
+                 class="Sw5CommunitySecurity\Components\RequestGuard\InputFilterSettings">
+            <argument type="service" id="service_container"/>
+        </service>
+
         <service id="Sw5CommunitySecurity\Subscriber\RequestGuardSubscriber"
                  class="Sw5CommunitySecurity\Subscriber\RequestGuardSubscriber" public="true">
             <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
             <argument type="service" id="Sw5CommunitySecurity\Components\RequestGuard\RequestInspector"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\RequestGuard\InputFilterSettings"/>
             <argument type="service" id="sw5_community_security.logger"/>
             <tag name="shopware.event_subscriber"/>
         </service>

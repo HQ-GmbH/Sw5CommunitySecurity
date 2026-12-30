@@ -45,6 +45,7 @@ final class PluginConfigTest extends TestCase
         static::assertTrue($config->backendAccessGuardEnabled);
         static::assertTrue($config->numberRangeGuardEnabled);
         static::assertTrue($config->requestGuardSerializedObjects);
+        static::assertTrue($config->requestGuardStripMarkup);
         static::assertTrue($config->contentGuardEnabled);
         static::assertTrue($config->requestGuardEnabled);
         static::assertFalse($config->storefrontPostOnlyEnabled);
@@ -77,7 +78,7 @@ final class PluginConfigTest extends TestCase
 
     public function testNewModulesAreOnByDefault(): void
     {
-        $off = PluginConfig::fromArray(['apiGuardEnabled' => false, 'linkGuardEnabled' => '0', 'outputEscapeEnabled' => false, 'csvGuardEnabled' => '0', 'formGuardEnabled' => false, 'backendAccessGuardEnabled' => '0', 'numberRangeGuardEnabled' => false, 'requestGuardSerializedObjects' => '0']);
+        $off = PluginConfig::fromArray(['apiGuardEnabled' => false, 'linkGuardEnabled' => '0', 'outputEscapeEnabled' => false, 'csvGuardEnabled' => '0', 'formGuardEnabled' => false, 'backendAccessGuardEnabled' => '0', 'numberRangeGuardEnabled' => false, 'requestGuardSerializedObjects' => '0', 'requestGuardStripMarkup' => false]);
         static::assertFalse($off->apiGuardEnabled);
         static::assertFalse($off->linkGuardEnabled);
         static::assertFalse($off->outputEscapeEnabled);
@@ -86,8 +87,9 @@ final class PluginConfigTest extends TestCase
         static::assertFalse($off->backendAccessGuardEnabled);
         static::assertFalse($off->numberRangeGuardEnabled);
         static::assertFalse($off->requestGuardSerializedObjects);
+        static::assertFalse($off->requestGuardStripMarkup);
 
-        $invalid = PluginConfig::fromArray(['apiGuardEnabled' => 'garbage', 'linkGuardEnabled' => 'garbage', 'outputEscapeEnabled' => 'garbage', 'csvGuardEnabled' => 'garbage', 'formGuardEnabled' => 'garbage', 'backendAccessGuardEnabled' => 'garbage', 'numberRangeGuardEnabled' => 'garbage', 'requestGuardSerializedObjects' => 'garbage']);
+        $invalid = PluginConfig::fromArray(['apiGuardEnabled' => 'garbage', 'linkGuardEnabled' => 'garbage', 'outputEscapeEnabled' => 'garbage', 'csvGuardEnabled' => 'garbage', 'formGuardEnabled' => 'garbage', 'backendAccessGuardEnabled' => 'garbage', 'numberRangeGuardEnabled' => 'garbage', 'requestGuardSerializedObjects' => 'garbage', 'requestGuardStripMarkup' => 'garbage']);
         static::assertTrue($invalid->apiGuardEnabled);
         static::assertTrue($invalid->linkGuardEnabled);
         static::assertTrue($invalid->outputEscapeEnabled);
@@ -96,6 +98,7 @@ final class PluginConfigTest extends TestCase
         static::assertTrue($invalid->backendAccessGuardEnabled);
         static::assertTrue($invalid->numberRangeGuardEnabled);
         static::assertTrue($invalid->requestGuardSerializedObjects);
+        static::assertTrue($invalid->requestGuardStripMarkup);
     }
 
     public function testStorefrontPostOnlyIsOptIn(): void
