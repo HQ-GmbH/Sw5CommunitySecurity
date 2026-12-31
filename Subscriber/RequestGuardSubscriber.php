@@ -19,7 +19,9 @@ use Enlight_Controller_Request_RequestHttp;
 use Psr\Log\LoggerInterface;
 use Sw5CommunitySecurity\Components\Config\DefaultShopConfigSource;
 use Sw5CommunitySecurity\Components\Config\PluginConfig;
+use Sw5CommunitySecurity\Components\RequestGuard\CaptchaInput;
 use Sw5CommunitySecurity\Components\RequestGuard\CheckoutReturnValues;
+use Sw5CommunitySecurity\Components\RequestGuard\FilterLibrary;
 use Sw5CommunitySecurity\Components\RequestGuard\InputFilterSettings;
 use Sw5CommunitySecurity\Components\RequestGuard\MarkupStripper;
 use Sw5CommunitySecurity\Components\RequestGuard\RequestInspector;
@@ -41,6 +43,11 @@ use Sw5CommunitySecurity\Components\RequestGuard\RequestInspector;
 final class RequestGuardSubscriber implements SubscriberInterface
 {
     private const STOREFRONT_MODULES = ['frontend', 'widgets', ''];
+
+    /**
+     * Shopware's input filter runs at -100.
+     */
+    private const BEFORE_INPUT_FILTER = -200;
 
     /**
      * @readonly
@@ -71,13 +78,28 @@ final class RequestGuardSubscriber implements SubscriberInterface
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, list<array{0: string, 1: int}>>
      */
     public static function getSubscribedEvents(): array
     {
         return [
-            'Enlight_Controller_Front_RouteShutdown' => 'onRouteShutdown',
+            'Enlight_Controller_Front_RouteShutdown' => [
+                ['beforeInputFilter', self::BEFORE_INPUT_FILTER],
+                ['onRouteShutdown', 0],
+            ],
         ];
+    }
+
+    public function beforeInputFilter(Enlight_Controller_EventArgs $args): void
+    {
+        if (!\in_array(strtolower((string) $args->getRequest()->getModuleName()), self::STOREFRONT_MODULES, true)) {
+            return;
+        }
+
+        $config = $this->config->getForDefaultShop();
+        if ($config->requestGuardEnabled && $config->requestGuardFilterLibrary) {
+            FilterLibrary::load();
+        }
     }
 
     public function onRouteShutdown(Enlight_Controller_EventArgs $args): void
@@ -91,6 +113,10 @@ final class RequestGuardSubscriber implements SubscriberInterface
         $config = $this->config->getForDefaultShop();
         if (!$config->requestGuardEnabled) {
             return;
+        }
+
+        if (CaptchaInput::isIncomplete($request->get(CaptchaInput::START_VALUE), $request->get(CaptchaInput::INPUT))) {
+            $request->setParam(CaptchaInput::INPUT, CaptchaInput::WRONG);
         }
 
         $clean = $this->cleaner($request, $config);

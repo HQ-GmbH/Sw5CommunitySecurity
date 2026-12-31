@@ -73,11 +73,18 @@ final class ApiMediaSourceValidator implements StreamProtocolValidatorInterface
     public function validate($url)
     {
         $valid = $this->inner->validate($url);
+        $config = $this->config->getForDefaultShop();
+        // For every caller, not only the REST API: imports use the same code.
+        if ($config->apiGuardEnabled && !EmbeddedImageType::isAllowed($url)) {
+            $this->logger->warning('Embedded image with an unknown media type was rejected.');
+
+            throw new CustomValidationException('The media type of the embedded image is not supported.');
+        }
+
         if (!$this->isApiRequest()) {
             return $valid;
         }
 
-        $config = $this->config->getForDefaultShop();
         if (!$config->apiGuardEnabled
             || (new MediaSourcePolicy($config->apiMediaSources, $this->shopHosts->all(), [HostAddresses::class, 'resolve']))->isAllowed($url)) {
             return $valid;

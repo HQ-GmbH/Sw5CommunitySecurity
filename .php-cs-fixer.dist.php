@@ -33,7 +33,7 @@ use PhpCsFixerCustomFixers\Fixers;
 
 $finder = PhpCsFixer\Finder::create()
     ->in(__DIR__)
-    ->exclude(['build', 'vendor'])
+    ->exclude(['build', 'vendor', 'Lib'])
     ->notPath('.php-cs-fixer.dist.php');
 
 $header = <<<'EOF'

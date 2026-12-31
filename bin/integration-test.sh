@@ -1415,6 +1415,7 @@ readonly GIF='R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 mkdir "${upload_dir}/import"
 php -r 'file_put_contents($argv[1], base64_decode($argv[2]));' "${upload_dir}/import/sw5cs.gif" "${GIF}"
 expect_media 201 "data:image/gif;base64,${GIF}" "REST API: embedded image is accepted"
+expect_media 400 "data:image/gif/x;base64,${GIF}" "REST API: embedded image with an unknown media type is rejected"
 expect_media 400 "${upload_dir}/import/sw5cs.gif" "REST API: file of the server is rejected"
 expect_media 400 "file://${upload_dir}/import/sw5cs.gif" "REST API: file address is rejected"
 expect_media 400 "http://127.0.0.1:1/sw5cs.gif" "REST API: internal address is rejected"
@@ -1466,6 +1467,37 @@ document_status "${base_url}/backend/Order/createDocument?orderId=0&documentType
 expect_backend_success "document preview works without token"
 backend_post Order/createDocument --data 'orderId=0&documentType=1'
 expect_backend_success "document request with token is accepted"
+
+# Links open documents as PDF, HTML needs the token.
+# expect_document <path> <token> <type> <label>
+expect_document() {
+    local type
+    type="$(curl -sS --max-time 60 -b "${cookie_jar}" -o "${backend_response}" -w '%{content_type}' -H "X-CSRF-Token: $2" \
+        "${base_url}/backend/$1&preview=1&renderer=html&docComment=sw5cs-comment")"
+    if [[ "${type}" != "$3"* ]]; then
+        echo "FAIL: $4: got ${type}: $(head -c 300 "${backend_response}")" >&2
+        exit 1
+    fi
+    echo "  ok: $4"
+}
+for path in "Document?id=${fixture_document}&typ=1" "Order/createDocument?orderId=${fixture_document}&documentType=1"; do
+    expect_document "${path}" "" application/pdf "${path%%\?*}: link opens the PDF"
+    expect_document "${path}" "${csrf_token}" text/html "${path%%\?*}: HTML with token"
+done
+
+backend_post Payment/updatePayments --data-urlencode "id=4" --data-urlencode "table=sw5cs marker"
+expect_guard_rejection "payment method with an invalid table name is rejected"
+backend_post ContentTypeManager/create -H 'Content-Type: application/json' \
+    --data '{"name":"sw5cs","internalName":"sw5cs marker","fields":[{"name":"title","label":"Title","type":"text"}]}'
+expect_guard_rejection "content type with an invalid name is rejected"
+backend_post ContentTypeManager/create -H 'Content-Type: application/json' \
+    --data '{"name":"sw5cs","internalName":"sw5csmarker","fields":[{"name":"title marker","label":"Title","type":"text"}]}'
+expect_guard_rejection "content type with an invalid field name is rejected"
+php "${fixture}" "${shopware_root}" customer-name
+backend_post Partner/mapCustomerAccount --data "mapCustomerAccountValue=${fixture_customer}"
+expect_marker yes '&lt;i&gt;sw5cs&lt;/i&gt;.*|[0-9]' "partner module: customer is output as text"
+php "${fixture}" "${shopware_root}" customer-name-reset
+php "${script_dir}/../Tests/Integration/input-checks.php" "${shopware_root}"
 
 backend_post Log/getLogFileList
 log_file="$(php -r 'echo json_decode(file_get_contents($argv[1]), true)["data"][0]["name"] ?? "";' "${backend_response}")"
@@ -1578,6 +1610,20 @@ backend_post Search/search --data-urlencode 'entity=Shopware\Models\Mail\Mail' -
 expect_marker no sw5cs-customer-marker "entity search returns no customer data of mail templates"
 backend_post Search/search --data-urlencode 'entity=Shopware\Models\Dispatch\Dispatch' --data-urlencode "id=${fixture_dispatch}"
 expect_marker no sw5cs-sql-marker "entity search returns no SQL conditions"
+# save_lists: voucher with a code and blog article with a comment
+save_lists() {
+    backend_post Voucher/saveVoucher -H 'Content-Type: application/json' --data '{"description":"sw5cs-guard-fixture","voucherCode":"","numberOfUnits":1,"value":1,"minimumCharge":0,"orderCode":"sw5cs-fixture","modus":1,"percental":0,"numOrder":1,"taxConfig":"default","strict":0,"shippingFree":0,"restrictArticles":"","Codes":[{"code":"sw5cs-guard-fixture"}]}'
+    expect_backend_success "voucher is saved"
+    backend_post Blog/saveBlogArticle -H 'Content-Type: application/json' --data '{"title":"sw5cs-guard-fixture","active":false,"categoryId":3,"displayDate":"01.01.2026","displayTime":"10:00","shortDescription":"","description":"","views":0,"template":"","tags":"","media":[],"assignedArticles":[],"shopIds":null,"comments":[{"name":"sw5cs-guard-fixture","headline":"x","comment":"x","active":false,"points":5,"eMail":"x@example.org","creationDate":"2026-01-01"}]}'
+    expect_backend_success "blog article is saved"
+}
+save_lists
+if [[ "$(php "${fixture}" "${shopware_root}" lists)" != "0" ]]; then
+    echo "FAIL: role without the rights stored voucher codes or blog comments" >&2
+    exit 1
+fi
+echo "  ok: voucher codes and blog comments need their own rights"
+
 if [[ "$(php "${fixture}" "${shopware_root}" mail)" != "1" ]]; then
     echo "FAIL: the stored variables of the mail template were changed" >&2
     exit 1

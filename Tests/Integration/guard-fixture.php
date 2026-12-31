@@ -16,7 +16,7 @@ declare(strict_types=1);
  * "Links and codes" and "Number ranges": a backend role without rights and one that may only
  * read mail templates and shipping costs, each with a user, two confirmation
  * codes, a newsletter, shopping worlds, a mail template, shipping costs, a form,
- * a number range and a canceled order of the customer of customer.php.
+ * a number range, a canceled order and an order with a position of the customer of customer.php.
  *
  *  - "add": writes them and prints them as shell variables.
  *  - "remove": removes exactly these records again.
@@ -25,12 +25,14 @@ declare(strict_types=1);
  *  - "increment": uses the next number of the number range, like the checkout.
  *  - "number": prints the current number of the number range.
  *  - "order": prints 1 if the canceled order got the current order number, else 0.
+ *  - "lists": prints how many voucher codes and blog comments of the fixture are stored.
+ *  - "customer-name", "customer-name-reset": first name of the customer with and without markup.
  *  - "address": prints how often the newsletter address of the fixture is stored.
  *  - "sign <address> <newsletter>": prints the signed value of a newsletter link.
  *
  * Uses DBAL methods available in Shopware 5.6 (DBAL 2.6) and 5.7 (DBAL 2.13).
  *
- * Usage: php Tests/Integration/guard-fixture.php <shopware-root> add|remove|address|mail|increment|number|order|code <hash>|sign <address> <newsletter>
+ * Usage: php Tests/Integration/guard-fixture.php <shopware-root> add|remove|address|lists|mail|increment|number|order|code <hash>|sign <address> <newsletter>
  */
 
 use Sw5CommunitySecurity\Components\LinkGuard\NewsletterLinks;
@@ -38,14 +40,15 @@ use Sw5CommunitySecurity\Components\Secret\InstallationSecret;
 
 const FIXTURE_NAME = 'sw5cs-guard-fixture';
 const FIXTURE_READER = 'sw5cs-guard-reader';
+const FIXTURE_DOCUMENT = 'sw5cs-guard-document';
 const FIXTURE_ADDRESS = 'sw5cs-guard-fixture@example.org';
 const FIXTURE_CODES = ['sw5cs-fixture-password' => 'swPassword', 'sw5cs-fixture-newsletter' => 'swNewsletter'];
 const FIXTURE_CONTEXT = ['sUser' => ['firstname' => 'sw5cs-customer-marker', 'email' => 'sw5cs-customer-marker@example.org']];
 
 $mode = $argv[2] ?? '';
-$arguments = ['add' => 3, 'remove' => 3, 'address' => 3, 'mail' => 3, 'increment' => 3, 'number' => 3, 'order' => 3, 'code' => 4, 'sign' => 5];
+$arguments = ['add' => 3, 'remove' => 3, 'address' => 3, 'lists' => 3, 'customer-name' => 3, 'customer-name-reset' => 3, 'mail' => 3, 'increment' => 3, 'number' => 3, 'order' => 3, 'code' => 4, 'sign' => 5];
 if (!isset($arguments[$mode]) || $argc !== $arguments[$mode] || !is_file($argv[1] . '/autoload.php')) {
-    fwrite(STDERR, "Usage: php guard-fixture.php <shopware-root> add|remove|address|mail|increment|number|order|code <hash>|sign <address> <newsletter>\n");
+    fwrite(STDERR, "Usage: php guard-fixture.php <shopware-root> add|remove|address|lists|mail|increment|number|order|code <hash>|sign <address> <newsletter>\n");
     exit(2);
 }
 
@@ -64,6 +67,17 @@ if ($mode === 'code') {
 
 if ($mode === 'address') {
     echo (int) $connection->fetchColumn('SELECT COUNT(*) FROM s_campaigns_mailaddresses WHERE email = ?', [FIXTURE_ADDRESS]), \PHP_EOL;
+    exit(0);
+}
+
+if ($mode === 'lists') {
+    echo (int) $connection->fetchColumn('SELECT COUNT(*) FROM s_emarketing_voucher_codes WHERE code = ?', [FIXTURE_NAME])
+        + (int) $connection->fetchColumn('SELECT COUNT(*) FROM s_blog_comments WHERE name = ?', [FIXTURE_NAME]), \PHP_EOL;
+    exit(0);
+}
+
+if ($mode === 'customer-name' || $mode === 'customer-name-reset') {
+    $connection->update('s_user', ['firstname' => $mode === 'customer-name' ? '<i>sw5cs</i>' : 'Test'], ['email' => 'sw5cs-integration@example.com']);
     exit(0);
 }
 
@@ -111,10 +125,16 @@ $connection->executeUpdate('DELETE FROM s_campaigns_mailings WHERE subject = ?',
 $connection->executeUpdate('DELETE FROM s_emotion WHERE name = ?', [FIXTURE_NAME]);
 $connection->executeUpdate('DELETE FROM s_campaigns_mailaddresses WHERE email = ?', [FIXTURE_ADDRESS]);
 $connection->executeUpdate('DELETE FROM s_order_number WHERE name = ?', [FIXTURE_NAME]);
-foreach (['s_order_billingaddress', 's_order_shippingaddress'] as $table) {
-    $connection->executeUpdate('DELETE FROM ' . $table . ' WHERE orderID IN (SELECT id FROM s_order WHERE temporaryID = ?)', [FIXTURE_NAME]);
+foreach ([FIXTURE_NAME, FIXTURE_DOCUMENT] as $name) {
+    foreach (['s_order_billingaddress', 's_order_shippingaddress', 's_order_details'] as $table) {
+        $connection->executeUpdate('DELETE FROM ' . $table . ' WHERE orderID IN (SELECT id FROM s_order WHERE temporaryID = ?)', [$name]);
+    }
+    $connection->executeUpdate('DELETE FROM s_order WHERE temporaryID = ?', [$name]);
 }
-$connection->executeUpdate('DELETE FROM s_order WHERE temporaryID = ?', [FIXTURE_NAME]);
+$connection->executeUpdate('DELETE FROM s_emarketing_voucher_codes WHERE code = ?', [FIXTURE_NAME]);
+$connection->executeUpdate('DELETE FROM s_emarketing_vouchers WHERE description = ?', [FIXTURE_NAME]);
+$connection->executeUpdate('DELETE FROM s_blog_comments WHERE name = ?', [FIXTURE_NAME]);
+$connection->executeUpdate('DELETE FROM s_blog WHERE title = ?', [FIXTURE_NAME]);
 $connection->executeUpdate('DELETE FROM s_statistics_search WHERE searchterm LIKE ?', ['%' . FIXTURE_NAME . '%']);
 foreach (array_keys(FIXTURE_CODES) as $hash) {
     $connection->executeUpdate('DELETE FROM s_core_optin WHERE hash = ?', [$hash]);
@@ -142,6 +162,13 @@ $connection->executeUpdate(
      SELECT ?, resource.id, privilege.id FROM s_core_acl_resources resource
      INNER JOIN s_core_acl_privileges privilege ON privilege.resourceID = resource.id AND privilege.name = 'read'
      WHERE resource.name IN ('mail', 'shipping')",
+    [$readerRoleId],
+);
+$connection->executeUpdate(
+    "INSERT INTO s_core_acl_roles (roleID, resourceID, privilegeID)
+     SELECT ?, resource.id, privilege.id FROM s_core_acl_resources resource
+     INNER JOIN s_core_acl_privileges privilege ON privilege.resourceID = resource.id AND privilege.name IN ('create', 'read', 'update')
+     WHERE resource.name IN ('blog', 'voucher')",
     [$readerRoleId],
 );
 $readerPassword = bin2hex(random_bytes(16));
@@ -174,6 +201,23 @@ $connection->executeUpdate(
     [$now, FIXTURE_NAME],
 );
 $orderId = $connection->lastInsertId();
+$connection->executeUpdate(
+    "INSERT INTO s_order (ordernumber, userID, ordertime, status, cleared, paymentID, temporaryID, language, dispatchID, currency, currencyFactor, subshopID, invoice_amount, invoice_amount_net)
+     SELECT 'sw5cs-document', id, ?, 0, 17, 5, ?, '1', 9, 'EUR', 1, 1, 10, 8.4 FROM s_user WHERE email = 'sw5cs-integration@example.com'",
+    [$now, FIXTURE_DOCUMENT],
+);
+$documentOrderId = $connection->lastInsertId();
+$customerId = (int) $connection->fetchColumn('SELECT userID FROM s_order WHERE id = ?', [$documentOrderId]);
+foreach (['s_order_billingaddress', 's_order_shippingaddress'] as $table) {
+    $connection->insert($table, [
+        'userID' => $customerId, 'orderID' => $documentOrderId, 'company' => '', 'salutation' => 'mr', 'firstname' => 'Test', 'lastname' => 'Test',
+        'street' => 'Test 1', 'zipcode' => '12345', 'city' => 'Test', 'countryID' => 2,
+    ]);
+}
+$connection->insert('s_order_details', [
+    'orderID' => $documentOrderId, 'ordernumber' => 'sw5cs-document', 'articleID' => 0, 'articleordernumber' => 'x', 'price' => 10, 'quantity' => 1,
+    'name' => 'Test', 'status' => 0, 'modus' => 0, 'esdarticle' => 0, 'taxID' => 1, 'tax_rate' => 19,
+]);
 
 foreach (FIXTURE_CODES as $hash => $type) {
     $connection->insert('s_core_optin', ['type' => $type, 'datum' => $now, 'hash' => $hash, 'data' => serialize([])]);
@@ -199,4 +243,4 @@ foreach (['off' => 0, 'on' => 1] as $name => $active) {
 }
 
 echo "fixture_user='" . FIXTURE_NAME . "'\nfixture_key='{$apiKey}'\nfixture_mailing='{$mailingId}'\nfixture_address='" . FIXTURE_ADDRESS . "'\nfixture_emotion_off='{$emotions['off']}'\nfixture_emotion_on='{$emotions['on']}'\n"
-    . "fixture_reader='" . FIXTURE_READER . "'\nfixture_reader_password='{$readerPassword}'\nfixture_mail='{$mailId}'\nfixture_dispatch='{$dispatchId}'\nfixture_form='{$formId}'\nfixture_number='{$numberId}'\nfixture_order='{$orderId}'\n";
+    . "fixture_reader='" . FIXTURE_READER . "'\nfixture_reader_password='{$readerPassword}'\nfixture_mail='{$mailId}'\nfixture_dispatch='{$dispatchId}'\nfixture_form='{$formId}'\nfixture_number='{$numberId}'\nfixture_order='{$orderId}'\nfixture_document='{$documentOrderId}'\nfixture_customer='{$customerId}'\n";
