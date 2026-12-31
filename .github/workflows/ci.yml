@@ -181,7 +181,7 @@ jobs:
 
       - name: Lint plugin code and integration scripts
         if: env.CODE_CHANGED == 'true'
-        run: git ls-files -z 'Commands/*.php' 'Components/*.php' 'Controllers/*.php' 'DependencyInjection/*.php' 'Subscriber/*.php' 'Sw5CommunitySecurity.php' 'Tests/Integration/*.php' 'bin/*.php' | xargs -0 -n1 php -l
+        run: git ls-files -z 'Commands/*.php' 'Components/*.php' 'Controllers/*.php' 'DependencyInjection/*.php' 'Subscriber/*.php' 'Lib/*.php' 'Sw5CommunitySecurity.php' 'Tests/Integration/*.php' 'bin/*.php' | xargs -0 -n1 php -l
 
   static-analysis:
     name: PHPStan (Shopware ${{ matrix.shopware }})

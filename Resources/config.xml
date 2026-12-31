@@ -239,6 +239,15 @@
         </element>
 
         <element type="boolean">
+            <name>requestGuardFilterLibrary</name>
+            <label lang="de">Request-Härtung: neuere Bibliothek für den Eingabefilter</label>
+            <label lang="en">Request hardening: newer library for the input filter</label>
+            <value>true</value>
+            <description lang="de">Shopware 5.7 bereinigt Eingaben mit der Bibliothek voku/anti-xss. Bringt der Shop eine ältere Version mit als das Plugin, nutzt der Eingabefilter die Version des Plugins. Eine neuere Version des Shops bleibt in Gebrauch. Shopware 5.6 verwendet die Bibliothek nicht. Wirkt nur, wenn das Modul „Request-Härtung“ aktiv ist.</description>
+            <description lang="en">Shopware 5.7 cleans input with the library voku/anti-xss. If the shop has an older version than the plugin, the input filter uses the version of the plugin. A newer version of the shop stays in use. Shopware 5.6 does not use the library. Only takes effect if the module "Request hardening" is enabled.</description>
+        </element>
+
+        <element type="boolean">
             <name>storefrontPostOnlyEnabled</name>
             <label lang="de">Merkzettel und Vergleich nur per POST</label>
             <label lang="en">Notepad and comparison only with POST</label>

@@ -9,6 +9,24 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+## [0.4.20] - 2026-12-31
+
+### Sicherheit
+- Request-Härtung: Shopwares Eingabefilter nutzt unter 5.7 eine neuere Version seiner Bibliothek `voku/anti-xss`, wenn der Shop eine ältere mitbringt (neue Option `requestGuardFilterLibrary`, standardmäßig an).
+- Request-Härtung: strengere Prüfung der Eingabe beim älteren Captcha-Verfahren („Legacy“).
+- REST-API: strengere Prüfung eingebetteter Bilder.
+- Backend: strengere Prüfung technischer Namen (Zahlungsarten, Inhaltstypen, Download-Dateien), der Belegvorschau und der Rechte bei Gutscheinen und Blog; Kundendaten im Partner-Modul werden als Text ausgegeben.
+
+Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de
+
+### Hinweise zum Update
+- Enthält ein Kundenpasswort eine Zeichenfolge, die wie ein HTML-Code aussieht (zum Beispiel `&#1` ohne Semikolon), kann es nach dem Update einmalig nötig sein, das Passwort neu zu setzen. Betroffen sind nur wenige Passwörter und nur Shops mit Shopware 5.7. Mit der Option `requestGuardFilterLibrary` lässt sich die bisherige Version weiter nutzen.
+- Lehnt das Backend einen technischen Namen ab, nennt die Meldung das Feld. In Tabellen- und Feldnamen sind Buchstaben, Ziffern und Unterstriche erlaubt.
+- Empfehlung: Statt des älteren Captcha-Verfahrens in den Grundeinstellungen ein anderes Verfahren wählen.
+
+### Tests
+- Unit-Tests und Integrationstest erweitert.
+
 ## [0.4.19] - 2026-12-30
 
 ### Sicherheit

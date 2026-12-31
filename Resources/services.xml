@@ -113,7 +113,30 @@
             <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
             <argument type="service" id="Sw5CommunitySecurity\Components\BackendAccess\BackendRights"/>
             <argument type="service" id="service_container"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\BackendAccess\BackendToken"/>
             <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Sw5CommunitySecurity\Components\BackendAccess\BackendToken"
+                 class="Sw5CommunitySecurity\Components\BackendAccess\BackendToken">
+            <argument type="service" id="service_container"/>
+        </service>
+
+        <service id="Sw5CommunitySecurity\Subscriber\BackendInputSubscriber"
+                 class="Sw5CommunitySecurity\Subscriber\BackendInputSubscriber" public="true">
+            <argument type="service" id="Sw5CommunitySecurity\Components\Config\PluginConfigProvider"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\BackendAccess\BackendRights"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\BackendAccess\BackendToken"/>
+            <argument type="service" id="Sw5CommunitySecurity\Components\Messages\MessageFormatter"/>
+            <argument type="service" id="sw5_community_security.logger"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <!-- Doctrine subscriber; fetches its services lazily. -->
+        <service id="Sw5CommunitySecurity\Subscriber\StoredNameSubscriber"
+                 class="Sw5CommunitySecurity\Subscriber\StoredNameSubscriber">
+            <argument type="service" id="service_container"/>
+            <tag name="doctrine.event_subscriber"/>
         </service>
 
         <service id="Sw5CommunitySecurity\Subscriber\FormOutputSubscriber"

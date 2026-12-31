@@ -17,7 +17,7 @@ declare(strict_types=1);
  * The SBOM describes what the release ZIP of a git revision ships:
  *  - the plugin itself and its runtime Composer requirements, as reported by
  *    the CycloneDX Composer plugin (development dependencies are omitted);
- *  - every bundled library in Resources/views/backend/<module>/lib/<name>/,
+ *  - every bundled library in Resources/views/backend/<module>/lib/<name>/ and Lib/<name>/,
  *    read from its ORIGIN.md (version, package URL, SPDX license, SHA-256);
  *  - code fragments taken from third-party projects (see BUNDLED_FRAGMENTS).
  *
@@ -35,7 +35,7 @@ use CycloneDX\Core\Validation\Validators\JsonStrictValidator;
 
 const PLUGIN_NAME = 'Sw5CommunitySecurity';
 const REPOSITORY_URL = 'https://github.com/HQ-GmbH/Sw5CommunitySecurity';
-const LIBRARY_PATTERN = '#^Resources/views/backend/[^/]+/lib/([^/]+)/ORIGIN\.md$#';
+const LIBRARY_PATTERN = '#^(?:Resources/views/backend/[^/]+/lib|Lib)/([^/]+)/ORIGIN\.md$#';
 const NOTICES_SECTION = '## Im Plugin enthalten';
 
 /**
@@ -305,7 +305,7 @@ $metadata['component'] = $main;
 $bom['metadata'] = $metadata;
 
 $bundled = [];
-foreach (explode("\n", trim(run(['git', 'ls-tree', '-r', '--name-only', $commit, 'Resources/views/backend']))) as $path) {
+foreach (explode("\n", trim(run(['git', 'ls-tree', '-r', '--name-only', $commit, 'Resources/views/backend', 'Lib']))) as $path) {
     if (preg_match(LIBRARY_PATTERN, $path, $match) === 1) {
         $bundled[] = libraryComponent($commit, \dirname($path), $match[1]);
     }

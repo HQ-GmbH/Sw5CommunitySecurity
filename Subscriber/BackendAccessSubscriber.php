@@ -21,6 +21,7 @@ use Enlight_Event_EventArgs;
 use Shopware\Components\CSRFTokenValidationException;
 use Shopware\Models\Mail\Mail;
 use Sw5CommunitySecurity\Components\BackendAccess\BackendRights;
+use Sw5CommunitySecurity\Components\BackendAccess\BackendToken;
 use Sw5CommunitySecurity\Components\BackendAccess\MailExampleData;
 use Sw5CommunitySecurity\Components\BackendAccess\PhpInfoReport;
 use Sw5CommunitySecurity\Components\BackendAccess\ResponseFields;
@@ -48,9 +49,6 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class BackendAccessSubscriber implements SubscriberInterface
 {
-    private const TOKEN_HEADER = 'X-CSRF-Token';
-    private const TOKEN_PARAMETER = '__csrf_token';
-
     private const PRIVATE_FILES = ['openpdf', 'createdocument', 'mergedocuments', 'downloadlogfile'];
 
     private const SHIPPING_SQL = ['bindSql', 'calculationSql'];
@@ -77,8 +75,14 @@ final class BackendAccessSubscriber implements SubscriberInterface
      */
     private ContainerInterface $container;
 
-    public function __construct(DefaultShopConfigSource $config, BackendRights $rights, ContainerInterface $container)
+    /**
+     * @readonly
+     */
+    private BackendToken $token;
+
+    public function __construct(DefaultShopConfigSource $config, BackendRights $rights, ContainerInterface $container, BackendToken $token)
     {
+        $this->token = $token;
         $this->config = $config;
         $this->rights = $rights;
         $this->container = $container;
@@ -113,8 +117,8 @@ final class BackendAccessSubscriber implements SubscriberInterface
             return;
         }
 
-        if ($action === 'createdocument' && !(bool) $request->getParam('preview', false)) {
-            $this->checkToken($request);
+        if ($action === 'createdocument' && !(bool) $request->getParam('preview', false) && !$this->token->isValid($request)) {
+            throw new CSRFTokenValidationException('The provided CSRF token is invalid.');
         }
 
         // The core sets "public" while the action runs and partly sends or exits there.
@@ -212,29 +216,6 @@ final class BackendAccessSubscriber implements SubscriberInterface
         }
 
         return [];
-    }
-
-    /**
-     * Same check as Shopware\Components\CSRFTokenValidator, which leaves this action out.
-     *
-     * @throws CSRFTokenValidationException
-     */
-    private function checkToken(Enlight_Controller_Request_Request $request): void
-    {
-        if ($this->container->hasParameter('shopware.csrfprotection.backend') && !(bool) $this->container->getParameter('shopware.csrfprotection.backend')) {
-            return;
-        }
-
-        $session = $this->container->get('backendsession');
-        $expected = \is_object($session) && method_exists($session, 'offsetGet') ? $session->offsetGet(self::TOKEN_HEADER) : null;
-        $token = $request->getHeader(self::TOKEN_HEADER);
-        if (!\is_string($token) || $token === '') {
-            $token = $request->getParam(self::TOKEN_PARAMETER);
-        }
-
-        if (!\is_string($expected) || $expected === '' || !\is_string($token) || !hash_equals($expected, $token)) {
-            throw new CSRFTokenValidationException('The provided CSRF token is invalid.');
-        }
     }
 
     private function isEnabled(): bool
