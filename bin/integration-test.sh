@@ -1624,6 +1624,39 @@ if [[ "$(php "${fixture}" "${shopware_root}" lists)" != "0" ]]; then
 fi
 echo "  ok: voucher codes and blog comments need their own rights"
 
+# save_article: product with a review
+save_article() {
+    backend_post Article/save -H 'Content-Type: application/json' --data '{"name":"sw5cs-guard-fixture","active":false,"taxId":1,"supplierName":"sw5cs-guard-fixture","supplierId":1,"lastStock":0,"mainDetail":[{"number":"sw5cs-fixture","active":false,"inStock":0}],"mainPrices":[],"votes":[{"name":"sw5cs-guard-fixture","headline":"x","comment":"x","points":5,"datum":"2026-01-01","active":true,"email":"x@example.org","answer":""}]}'
+    expect_backend_success "product is saved"
+}
+save_article
+fixture_articles="$(php "${fixture}" "${shopware_root}" article)"
+if [[ "${fixture_articles}" != "1/0" ]]; then
+    echo "FAIL: product with a review from a role without the right: expected 1/0, got ${fixture_articles}" >&2
+    exit 1
+fi
+echo "  ok: reviews sent with a product need their own right"
+
+# Backend users are not reachable through the settings, other records are.
+for action in getList getValues; do
+    backend_post "Config/${action}?_repositoryClass=auth"
+    expect_guard_rejection "settings do not read backend users (${action})"
+    backend_post "Config/${action}?_repositoryClass=tax"
+    expect_backend_success "settings still read other records (${action})"
+done
+backend_post Config/saveValues --data-urlencode "_repositoryClass=auth" --data-urlencode "id=${fixture_reader_id}" --data-urlencode "name=sw5cs-changed"
+expect_guard_rejection "settings do not change backend users"
+backend_post 'Config/saveValues?_repositoryClass=auth' -H 'Content-Type: application/json' --data "{\"id\":${fixture_reader_id},\"name\":\"sw5cs-changed\"}"
+expect_guard_rejection "settings do not change backend users (JSON)"
+backend_post Config/deleteValues --data-urlencode "_repositoryClass=auth" --data-urlencode "id=${fixture_reader_id}"
+expect_guard_rejection "settings do not delete backend users"
+
+php "${fixture}" "${shopware_root}" reader-name
+SW_ADMIN_USER="${fixture_reader}" SW_ADMIN_PASSWORD="${fixture_reader_password}" backend_login
+curl -sS --max-time 60 -c "${cookie_jar}" -b "${cookie_jar}" -o "${backend_response}" "${base_url}/backend/"
+expect_marker yes "var userName = 'O.u0027Brien .u003Ci.u003Esw5cs" "backend start page: name of the user is output as text"
+expect_marker yes "prototype, 'getLogoutSnippet'" "logout hint shows the name of the user as text"
+
 if [[ "$(php "${fixture}" "${shopware_root}" mail)" != "1" ]]; then
     echo "FAIL: the stored variables of the mail template were changed" >&2
     exit 1

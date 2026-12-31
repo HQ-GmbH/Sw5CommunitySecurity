@@ -9,8 +9,19 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+## [0.4.22] - 2026-12-31
+
+### Sicherheit
+- Modul „Backend-Zugriffe“: Die Rechte der Backend-Rollen werden an weiteren Stellen geprüft.
+- Backend: Namen von Backend-Benutzern werden an weiteren Stellen als Text ausgegeben; Sonderzeichen wie ein Apostroph stören das Backend nicht mehr.
+
+Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de
+
 ### Dokumentation
 - ROADMAP: Einordnung von CVE-2026-149603 ergänzt.
+
+### Tests
+- Unit-Tests und Integrationstest erweitert.
 
 ## [0.4.21] - 2026-12-31
 

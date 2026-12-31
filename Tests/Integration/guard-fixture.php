@@ -26,6 +26,8 @@ declare(strict_types=1);
  *  - "number": prints the current number of the number range.
  *  - "order": prints 1 if the canceled order got the current order number, else 0.
  *  - "lists": prints how many voucher codes and blog comments of the fixture are stored.
+ *  - "article": prints "<articles>/<votes>" of the fixture, then removes them.
+ *  - "reader-name": gives the reading user a name with an apostrophe and markup.
  *  - "customer-name", "customer-name-reset": first name of the customer with and without markup.
  *  - "address": prints how often the newsletter address of the fixture is stored.
  *  - "sign <address> <newsletter>": prints the signed value of a newsletter link.
@@ -46,7 +48,7 @@ const FIXTURE_CODES = ['sw5cs-fixture-password' => 'swPassword', 'sw5cs-fixture-
 const FIXTURE_CONTEXT = ['sUser' => ['firstname' => 'sw5cs-customer-marker', 'email' => 'sw5cs-customer-marker@example.org']];
 
 $mode = $argv[2] ?? '';
-$arguments = ['add' => 3, 'remove' => 3, 'address' => 3, 'lists' => 3, 'customer-name' => 3, 'customer-name-reset' => 3, 'mail' => 3, 'increment' => 3, 'number' => 3, 'order' => 3, 'code' => 4, 'sign' => 5];
+$arguments = ['add' => 3, 'remove' => 3, 'address' => 3, 'lists' => 3, 'article' => 3, 'reader-name' => 3, 'customer-name' => 3, 'customer-name-reset' => 3, 'mail' => 3, 'increment' => 3, 'number' => 3, 'order' => 3, 'code' => 4, 'sign' => 5];
 if (!isset($arguments[$mode]) || $argc !== $arguments[$mode] || !is_file($argv[1] . '/autoload.php')) {
     fwrite(STDERR, "Usage: php guard-fixture.php <shopware-root> add|remove|address|lists|mail|increment|number|order|code <hash>|sign <address> <newsletter>\n");
     exit(2);
@@ -73,6 +75,25 @@ if ($mode === 'address') {
 if ($mode === 'lists') {
     echo (int) $connection->fetchColumn('SELECT COUNT(*) FROM s_emarketing_voucher_codes WHERE code = ?', [FIXTURE_NAME])
         + (int) $connection->fetchColumn('SELECT COUNT(*) FROM s_blog_comments WHERE name = ?', [FIXTURE_NAME]), \PHP_EOL;
+    exit(0);
+}
+
+$removeArticles = static function () use ($connection): void {
+    foreach (['s_articles_vote', 's_articles_prices', 's_articles_details'] as $table) {
+        $connection->executeUpdate('DELETE FROM ' . $table . ' WHERE articleID IN (SELECT id FROM s_articles WHERE name = ?)', [FIXTURE_NAME]);
+    }
+    $connection->executeUpdate('DELETE FROM s_articles WHERE name = ?', [FIXTURE_NAME]);
+};
+
+if ($mode === 'article') {
+    echo (int) $connection->fetchColumn('SELECT COUNT(*) FROM s_articles WHERE name = ?', [FIXTURE_NAME]), '/',
+    (int) $connection->fetchColumn('SELECT COUNT(*) FROM s_articles_vote WHERE name = ?', [FIXTURE_NAME]), \PHP_EOL;
+    $removeArticles();
+    exit(0);
+}
+
+if ($mode === 'reader-name') {
+    $connection->update('s_core_auth', ['name' => "O'Brien <i>sw5cs</i>"], ['username' => FIXTURE_READER]);
     exit(0);
 }
 
@@ -139,6 +160,7 @@ $connection->executeUpdate('DELETE FROM s_statistics_search WHERE searchterm LIK
 foreach (array_keys(FIXTURE_CODES) as $hash) {
     $connection->executeUpdate('DELETE FROM s_core_optin WHERE hash = ?', [$hash]);
 }
+$removeArticles();
 if ($mode === 'remove') {
     exit(0);
 }
@@ -171,6 +193,13 @@ $connection->executeUpdate(
      WHERE resource.name IN ('blog', 'voucher')",
     [$readerRoleId],
 );
+$connection->executeUpdate(
+    "INSERT INTO s_core_acl_roles (roleID, resourceID, privilegeID)
+     SELECT ?, resource.id, privilege.id FROM s_core_acl_resources resource
+     INNER JOIN s_core_acl_privileges privilege ON privilege.resourceID = resource.id
+     WHERE (resource.name = 'config' AND privilege.name IN ('read', 'update', 'delete')) OR (resource.name = 'article' AND privilege.name IN ('read', 'save'))",
+    [$readerRoleId],
+);
 $readerPassword = bin2hex(random_bytes(16));
 $connection->insert('s_core_auth', [
     'roleID' => $readerRoleId, 'username' => FIXTURE_READER, 'password' => password_hash($readerPassword, \PASSWORD_BCRYPT), 'encoder' => 'bcrypt',
@@ -178,6 +207,7 @@ $connection->insert('s_core_auth', [
     // Shopware 5.6 refuses a login without this date.
     'lockeduntil' => '2020-01-01 00:00:00',
 ]);
+$readerId = $connection->lastInsertId();
 
 $connection->insert('s_core_config_mails', [
     'name' => FIXTURE_NAME, 'frommail' => '', 'fromname' => '', 'subject' => FIXTURE_NAME, 'content' => 'x', 'contentHTML' => '',
@@ -243,4 +273,4 @@ foreach (['off' => 0, 'on' => 1] as $name => $active) {
 }
 
 echo "fixture_user='" . FIXTURE_NAME . "'\nfixture_key='{$apiKey}'\nfixture_mailing='{$mailingId}'\nfixture_address='" . FIXTURE_ADDRESS . "'\nfixture_emotion_off='{$emotions['off']}'\nfixture_emotion_on='{$emotions['on']}'\n"
-    . "fixture_reader='" . FIXTURE_READER . "'\nfixture_reader_password='{$readerPassword}'\nfixture_mail='{$mailId}'\nfixture_dispatch='{$dispatchId}'\nfixture_form='{$formId}'\nfixture_number='{$numberId}'\nfixture_order='{$orderId}'\nfixture_document='{$documentOrderId}'\nfixture_customer='{$customerId}'\n";
+    . "fixture_reader='" . FIXTURE_READER . "'\nfixture_reader_password='{$readerPassword}'\nfixture_reader_id='{$readerId}'\nfixture_mail='{$mailId}'\nfixture_dispatch='{$dispatchId}'\nfixture_form='{$formId}'\nfixture_number='{$numberId}'\nfixture_order='{$orderId}'\nfixture_document='{$documentOrderId}'\nfixture_customer='{$customerId}'\n";

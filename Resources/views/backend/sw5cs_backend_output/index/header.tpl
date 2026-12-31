@@ -610,6 +610,21 @@
         });
     });
 
+    // Name of the logged-in user in the logout hint (HTML).
+    onClass('Shopware.apps.Index.view.Footer', function (prototype) {
+        wrap(prototype, 'getLogoutSnippet', function (original) {
+            return function () {
+                var name = window.userName;
+                window.userName = encode(name);
+                try {
+                    return original.apply(this, arguments);
+                } finally {
+                    window.userName = name;
+                }
+            };
+        });
+    });
+
     // Buttons of the open windows: show the text of the window title (HTML).
     // The class is a singleton, so its instance is wrapped.
     Ext.ClassManager.onCreated(function () {
