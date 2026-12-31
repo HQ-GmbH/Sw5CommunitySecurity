@@ -89,6 +89,7 @@ final class SecurityCheck
         'php_patch_level' => 'PHP patch level',
         'upload_progress' => 'PHP session upload progress',
         'trusted_proxies' => 'Trusted proxies',
+        'http_cache' => 'HTTP cache: lifetime',
         'shop_host' => 'Shop hosts',
         'template_sandbox' => 'Template sandbox',
         'template_trusted_uri' => 'Trusted addresses for templates',
@@ -119,6 +120,7 @@ final class SecurityCheck
             $this->phpPatchLevel($environment),
             $this->uploadProgress($environment->uploadProgressEnabled),
             $this->trustedProxies($environment),
+            $this->httpCache($environment->httpCacheDefaultTtl),
             $this->shopHost($environment->shopsWithoutHost),
             $this->templateSandbox($environment->templateSandboxActive),
             $this->templateTrustedUris($environment->templateTrustedUris),
@@ -298,7 +300,22 @@ final class SecurityCheck
             return new CheckResult($id, CheckResult::STATUS_OK, 'trusted_proxies_none', 'No proxies are trusted; forwarding headers are ignored.');
         }
 
+        if ($environment->trustsAllForwardingHeaders) {
+            return new CheckResult($id, CheckResult::STATUS_INFO, 'trusted_proxies_all_headers', 'Trusted proxies: [entries]. Shopware reads both “Forwarded” and “X-Forwarded-*” from them. If your proxies only set “X-Forwarded-*”, enter \'trustedheaderset\' => 30 in config.php.', ['entries' => implode(', ', $environment->trustedProxies)]);
+        }
+
         return new CheckResult($id, CheckResult::STATUS_OK, 'trusted_proxies_set', 'Trusted proxies: [entries].', ['entries' => implode(', ', $environment->trustedProxies)]);
+    }
+
+    private function httpCache(int $defaultTtl): CheckResult
+    {
+        $id = 'http_cache';
+
+        if ($defaultTtl > 0) {
+            return new CheckResult($id, CheckResult::STATUS_WARNING, 'http_cache_default_ttl', '“httpcache” > “default_ttl” in config.php is [seconds]. Pages without a lifetime of their own are then stored for all visitors. Shopware\'s default is 0.', ['seconds' => (string) $defaultTtl]);
+        }
+
+        return new CheckResult($id, CheckResult::STATUS_OK, 'http_cache_ok', 'Only pages with a lifetime of their own are stored.');
     }
 
     private function trustsEveryClient(string $entry, bool $remoteAddrKeywordTrustsClient): bool

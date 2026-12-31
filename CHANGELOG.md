@@ -9,6 +9,20 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+## [0.4.21] - 2026-12-31
+
+### Neu
+- Sicherheits-Check: Hinweis, wenn Shopware von eingetragenen Proxys alle Weiterleitungs-Header auswertet (`trustedheaderset`), und Prüfpunkt für `default_ttl` des HTTP-Caches.
+
+### Sicherheit
+- REST-API mit erlaubten Adressen: Anfragen, deren Weiterleitungs-Header keine eindeutige Client-Adresse ergeben, werden abgelehnt.
+- Upload-Härtung: Unvollständige Upload-Daten werden aus der Anfrage entfernt, bevor Shopware-Module und Plugins sie verarbeiten.
+
+Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de
+
+### Tests
+- Unit-Tests und Integrationstest erweitert.
+
 ## [0.4.20] - 2026-12-31
 
 ### Sicherheit

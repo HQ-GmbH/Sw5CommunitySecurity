@@ -71,6 +71,11 @@ final class EnvironmentCollector
         $environment->remoteAddrKeywordTrustsClient = \in_array('REMOTE_ADDR', $environment->trustedProxies, true)
             && !\in_array('REMOTE_ADDR', Request::getTrustedProxies(), true);
 
+        $bothHeaders = Request::HEADER_FORWARDED | Request::HEADER_X_FORWARDED_FOR;
+        $environment->trustsAllForwardingHeaders = (Request::getTrustedHeaderSet() & $bothHeaders) === $bothHeaders;
+        $defaultTtl = $this->container->hasParameter('shopware.httpcache.default_ttl') ? $this->container->getParameter('shopware.httpcache.default_ttl') : 0;
+        $environment->httpCacheDefaultTtl = is_numeric($defaultTtl) ? (int) $defaultTtl : 0;
+
         if ($request !== null) {
             $environment->forwardedHeadersFromUntrustedSource = $this->hasUntrustedForwardingHeaders($request);
             $serverSoftware = $request->server->get('SERVER_SOFTWARE');

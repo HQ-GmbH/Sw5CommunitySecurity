@@ -4,7 +4,7 @@
     <label lang="de">Community Security Guard</label>
     <label lang="en">Community Security Guard</label>
 
-    <version>0.4.20</version>
+    <version>0.4.21</version>
     <copyright>(c) HQ GmbH</copyright>
     <license>GPL-3.0-only</license>
     <link>https://www.hqgmbh.de/shopware-5-community-security-guard/?utm_source=shopware-plugin-manager&amp;utm_medium=referral&amp;utm_campaign=community-security-guard</link>
@@ -12,6 +12,11 @@
 
     <description lang="de">Open-Source-Security-Plugin für Shopware 5.6.10 und 5.7.19+ mit modularem Aufbau, ohne Core-Eingriffe. Enthaltene Module: HTTP-Security-Header, Template-Guard, Inhaltsprüfung, Request-Härtung, Upload-Härtung, JavaScript-Escaping, Kunden-Sessions, Backend-Konten (Zwei-Faktor-Anmeldung, Passwortregeln), Seiten-Cache, Schreibweisen-Härtung, REST-API-Härtung, Backend-Zugriffe, Nummernkreise, Links und Codes, Formulare, Textausgabe, CSV-Exporte, Sicherheits-Check. Von der HQ GmbH initiiertes und derzeit betreutes, unabhängiges Open-Source-Projekt, offen für Beiträge aus der Community; unentgeltlich und kein Produkt der shopware AG. Über nuevo5: die Weiterentwicklung von Shopware 5 durch die HQ GmbH, www.nuevo5.de.</description>
     <description lang="en">Open-source security plugin for Shopware 5.6.10 and 5.7.19+ with a modular design and no core modifications. Included modules: HTTP security headers, template guard, content check, request hardening, upload hardening, JavaScript escaping, customer sessions, backend accounts (two-factor login, password rules), page cache, spelling hardening, REST API hardening, backend access, number ranges, links and codes, forms, text output, CSV exports, security check. Independent open-source project initiated and currently maintained by HQ GmbH, open to community contributions; free of charge and not a shopware AG product. About nuevo5: the further development of Shopware 5 by HQ GmbH, www.nuevo5.de.</description>
+
+    <changelog version="0.4.21">
+        <changes lang="de">Der Sicherheits-Check prüft zusätzlich Weiterleitungs-Header eingetragener Proxys und die Gültigkeit im HTTP-Cache. Sicherheit: Bei der REST-API mit erlaubten Adressen werden Anfragen ohne eindeutige Client-Adresse abgelehnt, unvollständige Upload-Daten werden entfernt. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</changes>
+        <changes lang="en">The security check additionally covers forwarding headers of trusted proxies and the lifetime in the HTTP cache. Security: with allowed addresses for the REST API, requests without a clear client address are rejected, incomplete upload data is removed. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</changes>
+    </changelog>
 
     <changelog version="0.4.20">
         <changes lang="de">Sicherheit: Shopwares Eingabefilter nutzt unter 5.7 eine neuere Version seiner Bibliothek (abschaltbar, standardmäßig an). Strengere Prüfung eingebetteter Bilder in der REST-API, der Eingabe beim älteren Captcha-Verfahren und im Backend von technischen Namen, Belegvorschau und Rechten bei Gutscheinen und Blog. Hinweis: Enthält ein Kundenpasswort eine Zeichenfolge, die wie ein HTML-Code aussieht, kann es einmalig nötig sein, das Passwort neu zu setzen. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</changes>
