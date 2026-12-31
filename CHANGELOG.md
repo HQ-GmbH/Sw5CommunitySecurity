@@ -9,6 +9,9 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+### Dokumentation
+- ROADMAP: Einordnung von CVE-2026-149603 ergänzt.
+
 ## [0.4.21] - 2026-12-31
 
 ### Neu

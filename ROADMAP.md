@@ -51,6 +51,8 @@ Priorität: **P1** zuerst (Code-Ausführung, Datenabfluss), **P2** (XSS, Umgehun
 
 Nachgetragen (nicht in Anhang A, weil erst nach dem Audit vom 2026-11-20 veröffentlicht): **[CVE-2026-108082](https://github.com/advisories/GHSA-r925-mgvr-h9cc)** (GHSA-r925-mgvr-h9cc, 27.10.2026, Schwere „high“), ReDoS in `HeaderUtils::split()` von `symfony/http-foundation`, erreichbar über den Request-Header `Cache-Control`. Betroffen laut Advisory ≥ 4.1.0 und < 5.4.54; Shopware 5.7.20 enthält v4.4.49, für 4.4 gibt es keine Korrektur. Geprüft am 2026-11-27: Symfony wertet den Header schon beim Anlegen jeder Anfrage aus (`vendor/symfony/http-foundation/HeaderBag.php:160`, `parseCacheControl()`), also ohne Anmeldung und vor jedem Plugin. Laut Advisory kostet eine Anfrage bis knapp eine Sekunde CPU, danach greift `pcre.backtrack_limit`. Im Plugin nicht abfangbar; behebbar nur im Kern (Backport des Fixes, siehe Abschnitt 4).
 
+CVE-2026-149603 (`symfony/http-foundation`, hoch): Durch das Plugin nicht abgedeckt. Die betroffene Stelle läuft, bevor Plugins geladen werden. Nötig ist eine korrigierte Fassung der Bibliothek. nuevo5, die Weiterentwicklung von Shopware 5 durch die HQ GmbH (in Entwicklung), nutzt bereits eine korrigierte Version.
+
 [CVE-2022-24894](https://nvd.nist.gov/vuln/detail/CVE-2022-24894) (`symfony/http-kernel` < 4.4.50) betrifft das `composer.lock` von 5.7.20 nicht, dort ist v4.4.50 eingetragen. Bei eigenen Lockfiles mit älterem Stand ist die Lücke offen.
 
 ### 1.4 PHP-Laufzeit
