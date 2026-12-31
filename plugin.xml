@@ -14,8 +14,8 @@
     <description lang="en">Open-source security plugin for Shopware 5.6.10 and 5.7.19+ with a modular design and no core modifications. Included modules: HTTP security headers, template guard, content check, request hardening, upload hardening, JavaScript escaping, customer sessions, backend accounts (two-factor login, password rules), page cache, spelling hardening, REST API hardening, backend access, number ranges, links and codes, forms, text output, CSV exports, security check. Independent open-source project initiated and currently maintained by HQ GmbH, open to community contributions; free of charge and not a shopware AG product. About nuevo5: the further development of Shopware 5 by HQ GmbH, www.nuevo5.de.</description>
 
     <changelog version="0.4.22">
-        <changes lang="de">Sicherheit: Das Modul „Backend-Zugriffe“ prüft die Rechte der Backend-Rollen an weiteren Stellen. Namen von Backend-Benutzern werden an weiteren Stellen als Text ausgegeben. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</changes>
-        <changes lang="en">Security: the module "Backend access" checks the rights of backend roles in further places. Names of backend users are output as text in further places. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</changes>
+        <changes lang="de">Sicherheit: Das Modul „Backend-Zugriffe“ prüft die Rechte der Backend-Rollen an weiteren Stellen und hält Anmeldedaten aus Backend-Antworten heraus. Namen von Backend-Benutzern werden an weiteren Stellen als Text ausgegeben. Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de</changes>
+        <changes lang="en">Security: the module "Backend access" checks the rights of backend roles in further places and keeps login data out of backend answers. Names of backend users are output as text in further places. Found during the development of nuevo5, the further development of Shopware 5 by HQ GmbH. www.nuevo5.de</changes>
     </changelog>
 
     <changelog version="0.4.21">

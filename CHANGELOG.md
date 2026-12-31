@@ -13,6 +13,7 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ### Sicherheit
 - Modul „Backend-Zugriffe“: Die Rechte der Backend-Rollen werden an weiteren Stellen geprüft.
+- Modul „Backend-Zugriffe“: Backend-Antworten enthalten keine Anmeldedaten von Benutzern mehr.
 - Backend: Namen von Backend-Benutzern werden an weiteren Stellen als Text ausgegeben; Sonderzeichen wie ein Apostroph stören das Backend nicht mehr.
 
 Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de
