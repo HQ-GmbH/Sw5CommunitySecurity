@@ -18,7 +18,10 @@ use Enlight_Controller_EventArgs;
 use Enlight_Controller_Request_RequestHttp;
 use Psr\Log\LoggerInterface;
 use Sw5CommunitySecurity\Components\ApiAccess\ApiAccessPolicy;
+use Sw5CommunitySecurity\Components\ApiAccess\ForwardedHeader;
 use Sw5CommunitySecurity\Components\Config\DefaultShopConfigSource;
+use Symfony\Component\HttpFoundation\Exception\ConflictingHeadersException;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Module "Backend accounts", REST API: restricts the API to configured
@@ -69,7 +72,7 @@ final class ApiAccessSubscriber implements SubscriberInterface
         }
 
         $policy = new ApiAccessPolicy($this->config->getForDefaultShop()->apiAllowedAddresses);
-        $clientAddress = $request instanceof Enlight_Controller_Request_RequestHttp ? $request->getClientIp() : null;
+        $clientAddress = $request instanceof Enlight_Controller_Request_RequestHttp ? $this->clientAddress($request) : null;
         if ($policy->allows($clientAddress)) {
             return;
         }
@@ -80,5 +83,24 @@ final class ApiAccessSubscriber implements SubscriberInterface
 
         // No address in the log (see README, logging).
         $this->logger->warning('REST API request from a client address that is not allowed was rejected.');
+    }
+
+    /**
+     * Null if the forwarding headers of a trusted proxy do not name one
+     * reliable address; the policy then rejects the request.
+     */
+    private function clientAddress(Enlight_Controller_Request_RequestHttp $request): ?string
+    {
+        $header = $request->headers->get('Forwarded');
+        if (\is_string($header) && $request->isFromTrustedProxy() && (Request::getTrustedHeaderSet() & Request::HEADER_FORWARDED) !== 0
+            && !ForwardedHeader::isReadable($header)) {
+            return null;
+        }
+
+        try {
+            return $request->getClientIp();
+        } catch (ConflictingHeadersException $exception) {
+            return null;
+        }
     }
 }

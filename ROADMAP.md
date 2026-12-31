@@ -98,6 +98,7 @@ Nachgetragen (nicht in Anhang A, weil erst nach dem Audit vom 2026-11-20 veröff
 | F30 | **Serialisierte PHP-Objekte in Shop-Anfragen** (bei der Entwicklung von nuevo5 gefunden) | P1 | Plugin | abgesichert im Plugin ab 0.4.18 (Erweiterung der Request-Härtung) |
 | F31 | **Zusätzliche Prüfung von Shop-Anfragen und Backend-Eingaben** (bei der Entwicklung von nuevo5 gefunden) | P1 | Plugin | abgesichert im Plugin ab 0.4.19 |
 | F32 | **Neuere Bibliothek für den Eingabefilter, strengere Prüfung von Backend- und API-Eingaben** (bei der Entwicklung von nuevo5 gefunden) | P1 | Plugin | abgesichert im Plugin ab 0.4.20 |
+| F33 | **Weiterleitungs-Header, HTTP-Cache und unvollständige Upload-Daten** (bei der Entwicklung von nuevo5 gefunden) | P3 | Plugin (Prüfung und Härtung) + Betrieb | abgesichert im Plugin ab 0.4.21 |
 
 **Angriffsfläche Smarty (F1–F4, F6):** Shopware 5 wertet Inhalte aus der Datenbank als Smarty-Templates aus – E-Mail-Vorlagen (`Shopware\Components\StringCompiler`), Newsletter (`Controllers/Backend/Newsletter.php`), Beleg-Vorlagen (`Components/Document.php`), Produktexporte (`Core/sExport.php`) und SEO-URL-Vorlagen (`Core/sRewriteTable.php`). Wer diese im Backend bearbeiten darf, kann je nach Ausnutzbarkeit von F1–F3 bis zur Code-Ausführung auf dem Server eskalieren. Shopware aktiviert zwar eine Smarty-Sandbox (`Shopware\Components\Template\Security` mit Whitelist für PHP-Funktionen und -Modifier aus `engine/Shopware/Configs/smarty_functions.php`), lässt `disabled_tags` aber leer – `{extends}`, `{function}`, `{fetch}` sind erlaubt. Auch `static_classes` bleibt leer, was in Smarty 3.1.12 den Zugriff auf **alle** statischen Klassen erlaubt (`smarty_security.php:57–64`, `isTrustedStaticClass()`).
 
@@ -164,6 +165,7 @@ Jede Version durchläuft die CI inklusive Integrationstest gegen echtes Shopware
 | **0.4.18** ✅ | **Request-Härtung:** serialisierte PHP-Objekte aus Shop-Anfragen entfernen. | F30 |
 | **0.4.19** ✅ | **Request-Härtung und Backend:** zusätzliche Prüfungen. | F31 |
 | **0.4.20** ✅ | **Request-Härtung, REST-API und Backend:** neuere Filter-Bibliothek und zusätzliche Prüfungen. | F32 |
+| **0.4.21** ✅ | **Sicherheits-Check, REST-API und Uploads:** zusätzliche Prüfungen. | F33 |
 | **0.4.6** ✅ | **Request-Härtung:** entfernte Werte auch aus `$_REQUEST` (`$smarty.request`) entfernen. | F21 |
 | **0.4.5** ✅ | **PHP-Patchstand bei Distributionspaketen:** Debian- und Ubuntu-Pakete behalten die Versionsnummer und liefern Korrekturen nach; bewertet wird dort das Paket-Changelog statt der Versionsnummer. | F12 |
 | **0.4.4** ✅ | **Sicherheits-Check: PHP-Patchstand.** Meldet PHP-Versionen ohne die bis 19.11.2026 veröffentlichten Sicherheitskorrekturen und nennt die Mindestversion je Zweig; bei Paketen von Distributionen nur Warnung. | F12 |

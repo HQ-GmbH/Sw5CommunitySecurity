@@ -26,6 +26,7 @@ use Sw5CommunitySecurity\Components\Config\PluginConfigProvider;
 use Sw5CommunitySecurity\Components\Messages\MessageFormatter;
 use Sw5CommunitySecurity\Components\UploadGuard\ArchiveLimits;
 use Sw5CommunitySecurity\Components\UploadGuard\UnsafeUploadException;
+use Sw5CommunitySecurity\Components\UploadGuard\UploadEntry;
 use Sw5CommunitySecurity\Components\UploadGuard\UploadInspector;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
@@ -175,6 +176,7 @@ final class UploadGuardSubscriber implements SubscriberInterface
         }
 
         $request = $args->getRequest();
+        $this->removeIncompleteEntries($request);
         $controller = strtolower((string) $request->getControllerName());
         $isBackend = strtolower((string) $request->getModuleName()) === 'backend';
 
@@ -347,6 +349,19 @@ final class UploadGuardSubscriber implements SubscriberInterface
         });
 
         return $flat;
+    }
+
+    private function removeIncompleteEntries(Enlight_Controller_Request_Request $request): void
+    {
+        $incomplete = array_filter($_FILES, static fn ($entry): bool => !UploadEntry::isComplete($entry));
+        if ($incomplete === []) {
+            return;
+        }
+
+        foreach (array_keys($incomplete) as $field) {
+            $this->removeField($request, (string) $field);
+        }
+        $this->logger->warning('Upload guard removed incomplete upload data from a request.');
     }
 
     private function removeField(Enlight_Controller_Request_Request $request, string $field): void

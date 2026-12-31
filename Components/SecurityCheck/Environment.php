@@ -47,6 +47,17 @@ final class Environment
     public array $trustedProxies = [];
 
     /**
+     * Both "Forwarded" and "X-Forwarded-For" are read from trusted proxies
+     * ("trustedheaderset" in config.php, Shopware's default).
+     */
+    public bool $trustsAllForwardingHeaders = false;
+
+    /**
+     * Value of "httpcache" => "default_ttl" in config.php.
+     */
+    public int $httpCacheDefaultTtl = 0;
+
+    /**
      * True if the keyword REMOTE_ADDR in "trustedproxies" is resolved to the
      * address of the current client (Symfony 4.4, Shopware 5.7), i.e. every
      * client is trusted.

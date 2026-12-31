@@ -22,7 +22,10 @@ use Shopware\Models\Article\Esd;
 use Shopware\Models\Payment\Payment;
 use Sw5CommunitySecurity\Components\FieldGuard\InvalidNameException;
 use Sw5CommunitySecurity\Components\RequestGuard\FilterLibrary;
+use Sw5CommunitySecurity\Subscriber\ApiAccessSubscriber;
 use Sw5CommunitySecurity\Subscriber\RequestGuardSubscriber;
+use Sw5CommunitySecurity\Subscriber\UploadGuardSubscriber;
+use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 
 if ($argc !== 2 || !is_file($argv[1] . '/autoload.php')) {
     fwrite(STDERR, "Usage: php input-checks.php <shopware-root>\n");
@@ -102,6 +105,31 @@ foreach ([
     $subscriber->onRouteShutdown(new Enlight_Controller_EventArgs(['request' => $form]));
     check($captcha->validate($form) === $valid, 'captcha: ' . $label . ($valid ? ' is accepted' : ' is not accepted'));
 }
+
+$_FILES = [
+    'sw5cs' => ['name' => ['x' => 'a'], 'type' => ['x' => 'b']],
+    'other' => ['name' => '', 'type' => '', 'tmp_name' => '', 'error' => UPLOAD_ERR_NO_FILE, 'size' => 0],
+];
+$form = $request([]);
+$form->files->set('sw5cs', []);
+$container->get(UploadGuardSubscriber::class)->onPreDispatch(new Enlight_Controller_ActionEventArgs(['request' => $form]));
+check(array_keys($_FILES) === ['other'] && !$form->files->has('sw5cs'), 'incomplete upload data is removed, other fields are kept');
+$_FILES = [];
+
+// Reads the address only; the list of allowed addresses is checked in the unit tests.
+SymfonyRequest::setTrustedProxies(['192.0.2.1'], -1);
+$address = new ReflectionMethod(ApiAccessSubscriber::class, 'clientAddress');
+$address->setAccessible(true);
+foreach ([
+    'readable header' => ['for=198.51.100.7', '198.51.100.7'],
+    'quoted string that is not closed' => ['for=198.51.100.7, for="x', null],
+] as $label => [$header, $expected]) {
+    $form = $request([]);
+    $form->server->set('REMOTE_ADDR', '192.0.2.1');
+    $form->headers->set('Forwarded', $header);
+    check($address->invoke($container->get(ApiAccessSubscriber::class), $form) === $expected, 'client address: ' . $label);
+}
+SymfonyRequest::setTrustedProxies([], -1);
 
 $subscriber->beforeInputFilter(new Enlight_Controller_EventArgs(['request' => $request([])]));
 if (!class_exists(voku\helper\AntiXSS::class)) {

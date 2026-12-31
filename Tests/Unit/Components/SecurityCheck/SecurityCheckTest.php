@@ -261,6 +261,26 @@ final class SecurityCheckTest extends TestCase
         static::assertSame(['entries' => '0.0.0.0/0'], self::find(self::evaluate($environment), 'trusted_proxies')->placeholders);
     }
 
+    public function testAllForwardingHeadersAreTrusted(): void
+    {
+        $environment = self::safeEnvironment();
+        $environment->trustsAllForwardingHeaders = true;
+        self::assertResult(self::evaluate($environment), 'trusted_proxies', CheckResult::STATUS_OK, 'trusted_proxies_none');
+
+        $environment->trustedProxies = ['10.0.0.5'];
+        self::assertResult(self::evaluate($environment), 'trusted_proxies', CheckResult::STATUS_INFO, 'trusted_proxies_all_headers');
+    }
+
+    public function testHttpCacheDefaultTtl(): void
+    {
+        $environment = self::safeEnvironment();
+        self::assertResult(self::evaluate($environment), 'http_cache', CheckResult::STATUS_OK, 'http_cache_ok');
+
+        $environment->httpCacheDefaultTtl = 60;
+        $result = self::assertResult(self::evaluate($environment), 'http_cache', CheckResult::STATUS_WARNING, 'http_cache_default_ttl');
+        static::assertSame(['seconds' => '60'], $result->placeholders);
+    }
+
     public function testForwardingHeadersFromUntrustedSource(): void
     {
         $environment = self::safeEnvironment();
@@ -564,6 +584,9 @@ final class SecurityCheckTest extends TestCase
         $results = array_merge($results, self::evaluate($environment));
         $environment->forwardedHeadersFromUntrustedSource = false;
         $environment->trustedProxies = ['10.0.0.5'];
+        $results = array_merge($results, self::evaluate($environment));
+        $environment->trustsAllForwardingHeaders = true;
+        $environment->httpCacheDefaultTtl = 60;
         $results = array_merge($results, self::evaluate($environment));
 
         $environment = self::unsafeEnvironment();
