@@ -25,6 +25,7 @@ final class OwnRightFields
     private const FIELDS = [
         'voucher' => ['savevoucher' => ['codes', 'voucher', 'generate']],
         'blog' => ['saveblogarticle' => ['comments', 'blog', 'comments']],
+        'article' => ['save' => ['votes', 'vote', 'accept']],
     ];
 
     /**

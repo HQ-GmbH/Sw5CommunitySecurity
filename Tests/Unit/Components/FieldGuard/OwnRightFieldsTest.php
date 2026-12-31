@@ -38,7 +38,8 @@ final class OwnRightFieldsTest extends TestCase
         yield ['Voucher', 'saveVoucher', ['codes', 'voucher', 'generate']];
         yield ['Blog', 'saveBlogArticle', ['comments', 'blog', 'comments']];
         yield ['Blog', 'getList', null];
-        yield ['Article', 'save', null];
+        yield ['Article', 'save', ['votes', 'vote', 'accept']];
+        yield ['Article', 'delete', null];
     }
 
     public function testKeysInAnySpelling(): void

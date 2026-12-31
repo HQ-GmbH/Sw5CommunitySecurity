@@ -26,6 +26,7 @@ use Sw5CommunitySecurity\Components\BackendAccess\MailExampleData;
 use Sw5CommunitySecurity\Components\BackendAccess\PhpInfoReport;
 use Sw5CommunitySecurity\Components\BackendAccess\ResponseFields;
 use Sw5CommunitySecurity\Components\BackendAccess\SnippetSorting;
+use Sw5CommunitySecurity\Components\BackendAccess\UserSecrets;
 use Sw5CommunitySecurity\Components\Compat\ActionEvent;
 use Sw5CommunitySecurity\Components\Config\DefaultShopConfigSource;
 use Sw5CommunitySecurity\Components\FieldGuard\RouteName;
@@ -46,9 +47,16 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *   values instead of the data of the last mail.
  * - PHP info without environment and request values.
  * - Snippet list: sorting only by the columns of the list.
+ * - Lists and searches do not return login data of users (UserSecrets) and
+ *   cannot be filtered or sorted by it.
  */
 final class BackendAccessSubscriber implements SubscriberInterface
 {
+    /**
+     * Listeners run in ascending order; the core listeners start at 0.
+     */
+    private const AFTER_CORE = 1000;
+
     private const PRIVATE_FILES = ['openpdf', 'createdocument', 'mergedocuments', 'downloadlogfile'];
 
     private const SHIPPING_SQL = ['bindSql', 'calculationSql'];
@@ -89,7 +97,7 @@ final class BackendAccessSubscriber implements SubscriberInterface
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string|array{0: string, 1: int}>
      */
     public static function getSubscribedEvents(): array
     {
@@ -98,6 +106,10 @@ final class BackendAccessSubscriber implements SubscriberInterface
             'Enlight_Controller_Action_PreDispatch_Backend_Log' => 'onFileRequest',
             'Enlight_Controller_Action_PreDispatch_Backend_Mail' => 'onMailRequest',
             'Enlight_Controller_Action_PreDispatch_Backend_Snippet' => 'onSnippetList',
+            'Enlight_Controller_Action_PreDispatch_Backend_Base' => ['onUserList', self::AFTER_CORE],
+            'Enlight_Controller_Action_PreDispatch_Backend_Config' => ['onUserList', self::AFTER_CORE],
+            'Enlight_Controller_Action_Backend_Search_search' => 'onSearch',
+            'Enlight_Controller_Action_PostDispatch_Backend_Base' => 'onAnswer',
             'Enlight_Controller_Action_PostDispatch_Backend_Mail' => 'onAnswer',
             'Enlight_Controller_Action_PostDispatch_Backend_Order' => 'onAnswer',
             'Enlight_Controller_Action_PostDispatch_Backend_Shipping' => 'onAnswer',
@@ -169,6 +181,46 @@ final class BackendAccessSubscriber implements SubscriberInterface
         }
     }
 
+    public function onUserList(Enlight_Controller_ActionEventArgs $args): void
+    {
+        $request = $args->getRequest();
+        foreach (['filter', 'sort'] as $name) {
+            $entries = $request->getParam($name);
+            $clean = \is_array($entries) ? UserSecrets::withoutConditions($entries) : $entries;
+            if ($clean !== $entries && $this->isEnabled()) {
+                $request->setParam($name, $clean);
+            }
+        }
+    }
+
+    /**
+     * The search term is compared with all text fields of the model, so
+     * backend users are listed without it.
+     */
+    public function onSearch(Enlight_Event_EventArgs $args): ?bool
+    {
+        $request = ActionEvent::request($args);
+        $entity = $request !== null ? $request->getParam('entity') : null;
+        if ($request === null || !\is_string($entity) || !$this->isEnabled()) {
+            return null;
+        }
+
+        if (UserSecrets::isBackendUser($entity)) {
+            $request->setParam('query', '');
+        }
+        if (UserSecrets::isClassName($entity)) {
+            return null;
+        }
+
+        $controller = ActionEvent::controller($args);
+        $view = $controller !== null ? $controller->View() : null;
+        if ($view !== null) {
+            $view->assign(['success' => false, 'data' => [], 'total' => 0]);
+        }
+
+        return true;
+    }
+
     public function onAnswer(Enlight_Controller_ActionEventArgs $args): void
     {
         // Shopware 5.6 declares View() as nullable.
@@ -206,16 +258,17 @@ final class BackendAccessSubscriber implements SubscriberInterface
         $controller = RouteName::normalize((string) $request->getControllerName());
         $entity = $controller === 'search' ? $request->getParam('entity') : null;
         $entity = \is_string($entity) ? $entity : '';
+        $secrets = $controller === 'search' || $controller === 'base' ? UserSecrets::FIELDS : [];
 
         if (($controller === 'shipping' || stripos($entity, 'Dispatch') !== false) && !$this->rights->has('shipping', 'sql_rule')) {
-            return self::SHIPPING_SQL;
+            return array_merge($secrets, self::SHIPPING_SQL);
         }
         $isMailTemplate = $controller === 'mail' || ($controller === 'order' && RouteName::normalize((string) $request->getActionName()) === 'getmailtemplates');
         if (($isMailTemplate || stripos($entity, 'Mail') !== false) && !$this->rights->has('customer', 'update')) {
-            return self::MAIL_CONTEXT;
+            return array_merge($secrets, self::MAIL_CONTEXT);
         }
 
-        return [];
+        return $secrets;
     }
 
     private function isEnabled(): bool

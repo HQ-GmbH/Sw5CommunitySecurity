@@ -35,6 +35,8 @@ use Sw5CommunitySecurity\Components\Messages\MessageFormatter;
  *   links open the PDF, as Shopware's own preview does.
  * - Names of content types and their fields become table and column names.
  * - Lists with a right of their own (OwnRightFields) need that right.
+ * - The settings (Config controller) do not read or change backend users;
+ *   Shopware's settings do not use this, the user administration has its own rights.
  * - The customer shown in the partner module is output as text.
  *
  * Names saved through Doctrine are checked in StoredNameSubscriber.
@@ -45,6 +47,16 @@ final class BackendInputSubscriber implements SubscriberInterface
      * Listeners run in ascending order; the core listeners start at 0.
      */
     private const AFTER_CORE = 1000;
+
+    /**
+     * Another listener of the same action must not answer first.
+     */
+    private const BEFORE_OTHERS = -1000;
+
+    /**
+     * Name of the backend users in Config::getRepository().
+     */
+    private const BACKEND_USERS = 'auth';
 
     private const DOCUMENT_ACTIONS = ['document' => 'index', 'order' => 'createdocument'];
 
@@ -94,6 +106,11 @@ final class BackendInputSubscriber implements SubscriberInterface
             'Enlight_Controller_Action_Backend_ContentTypeManager_update' => 'onContentType',
             'Enlight_Controller_Action_Backend_Payment_createPayments' => 'onPayment',
             'Enlight_Controller_Action_Backend_Payment_updatePayments' => 'onPayment',
+            'Enlight_Controller_Action_Backend_Config_getList' => 'onConfigRecord',
+            'Enlight_Controller_Action_Backend_Config_getValues' => 'onConfigRecord',
+            'Enlight_Controller_Action_Backend_Config_saveValues' => ['onConfigRecord', self::BEFORE_OTHERS],
+            'Enlight_Controller_Action_Backend_Config_deleteValues' => 'onConfigRecord',
+            'Enlight_Controller_Action_PreDispatch_Backend_Article' => ['onRecord', self::AFTER_CORE],
             'Enlight_Controller_Action_PreDispatch_Backend_Voucher' => ['onRecord', self::AFTER_CORE],
             'Enlight_Controller_Action_PreDispatch_Backend_Blog' => ['onRecord', self::AFTER_CORE],
             'Shopware_Controllers_Backend_Partner::mapCustomerAccountAction::replace' => 'onPartnerCustomer',
@@ -139,6 +156,22 @@ final class BackendInputSubscriber implements SubscriberInterface
         }
 
         return $this->reject($args, 'table');
+    }
+
+    public function onConfigRecord(Enlight_Event_EventArgs $args): ?bool
+    {
+        $request = ActionEvent::request($args);
+        // Read like the action itself.
+        if ($request === null || $request->get('_repositoryClass') !== self::BACKEND_USERS || !$this->isEnabled()) {
+            return null;
+        }
+
+        $this->logger->warning('Access to backend users through the settings was rejected.');
+
+        return $this->answer($args, $this->formatter->format(
+            'backend_users_rejected',
+            'Community Security Guard: Backend users can only be managed in the user administration.',
+        ));
     }
 
     public function onRecord(Enlight_Controller_ActionEventArgs $args): void
@@ -195,17 +228,22 @@ final class BackendInputSubscriber implements SubscriberInterface
         echo htmlspecialchars($output, \ENT_QUOTES | \ENT_SUBSTITUTE, 'UTF-8');
     }
 
-    /**
-     * Answers instead of the action, so that the module shows the reason.
-     */
     private function reject(Enlight_Event_EventArgs $args, string $field): bool
     {
         $this->logger->warning('Invalid technical name was rejected in the backend.', ['field' => $field]);
-        $message = $this->formatter->format(
+
+        return $this->answer($args, $this->formatter->format(
             'name_rejected',
             'Community Security Guard: The technical name contains characters that are not allowed ([field]).',
             ['field' => $field],
-        );
+        ));
+    }
+
+    /**
+     * Answers instead of the action, so that the module shows the reason.
+     */
+    private function answer(Enlight_Event_EventArgs $args, string $message): bool
+    {
         $controller = ActionEvent::controller($args);
         // Shopware 5.6 declares View() as nullable.
         $view = $controller !== null ? $controller->View() : null;

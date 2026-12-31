@@ -15,6 +15,8 @@ namespace Sw5CommunitySecurity\Subscriber;
 
 use Enlight\Event\SubscriberInterface;
 use Enlight_Controller_ActionEventArgs;
+use Enlight_View_Default;
+use Sw5CommunitySecurity\Components\BackendOutput\JavaScriptString;
 
 /**
  * Backend views that show stored data output it as text instead of HTML:
@@ -85,9 +87,26 @@ final class BackendOutputSubscriber implements SubscriberInterface
             return;
         }
 
+        $this->encodeUserName($view);
         $view->addTemplateDir($this->viewsDirectory);
         foreach ($templates as $template) {
             $view->extendsTemplate($template);
         }
+    }
+
+    /**
+     * The start page writes the name into a script. A copy is used, because
+     * the original object belongs to the session.
+     */
+    private function encodeUserName(Enlight_View_Default $view): void
+    {
+        $user = $view->getAssign('user');
+        if (!\is_object($user) || !isset($user->name) || !\is_string($user->name)) {
+            return;
+        }
+
+        $copy = clone $user;
+        $copy->name = JavaScriptString::encode($user->name);
+        $view->assign('user', $copy, true);
     }
 }
