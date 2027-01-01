@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Sw5CommunitySecurity\Subscriber;
 
 use Enlight\Event\SubscriberInterface;
+use Enlight_Controller_Action;
 use Enlight_Controller_ActionEventArgs;
 use Enlight_Controller_Request_RequestHttp;
 use Enlight_Event_EventArgs;
@@ -22,6 +23,7 @@ use Enlight_Hook_Proxy;
 use Psr\Log\LoggerInterface;
 use Sw5CommunitySecurity\Components\BackendAccess\BackendRights;
 use Sw5CommunitySecurity\Components\BackendAccess\BackendToken;
+use Sw5CommunitySecurity\Components\BackendAccess\EntityRights;
 use Sw5CommunitySecurity\Components\Compat\ActionEvent;
 use Sw5CommunitySecurity\Components\Config\DefaultShopConfigSource;
 use Sw5CommunitySecurity\Components\FieldGuard\OwnRightFields;
@@ -213,6 +215,16 @@ final class BackendInputSubscriber implements SubscriberInterface
 
         if (!$this->isEnabled()) {
             $args->setReturn($subject->executeParent($args->getMethod(), $args->getArgs()));
+
+            return;
+        }
+
+        if (!$this->rights->hasOneOf(EntityRights::forEntity('Shopware\Models\Customer\Customer'))) {
+            $id = $subject instanceof Enlight_Controller_Action ? $subject->Request()->getPost('mapCustomerAccountValue') : null;
+            $selected = EntityRights::placeholders($id)[0] ?? null;
+            if ($selected !== null) {
+                echo $selected['label'] . '|' . $selected['id'];
+            }
 
             return;
         }

@@ -47,6 +47,20 @@ final class BackendRights
         return $this->answers[$resource . '/' . $privilege] ??= $this->ask($resource, $privilege);
     }
 
+    /**
+     * @param list<array{0: string, 1: string}> $rights ACL resource and privilege
+     */
+    public function hasOneOf(array $rights): bool
+    {
+        foreach ($rights as [$resource, $privilege]) {
+            if ($this->has($resource, $privilege)) {
+                return true;
+            }
+        }
+
+        return $rights === [];
+    }
+
     private function ask(string $resource, string $privilege): bool
     {
         $auth = $this->container->get('auth');

@@ -9,6 +9,16 @@ jedes Release erhält einen Git-Tag `vX.Y.Z`. Weiterentwicklung erfolgt in Patch
 
 ## [Unreleased]
 
+## [0.4.23] - 2027-01-01
+
+### Sicherheit
+- Modul „Backend-Zugriffe“: Die Rechte der Backend-Rollen werden an weiteren Stellen geprüft. Auswahlfelder zeigen Datensätze nur noch Rollen mit dem passenden Recht; bereits gespeicherte Zuordnungen bleiben erhalten und erscheinen dann mit ihrer Nummer.
+
+Gefunden bei der Entwicklung von nuevo5, der Weiterentwicklung von Shopware 5 durch die HQ GmbH. www.nuevo5.de
+
+### Tests
+- Unit-Tests und Integrationstest erweitert.
+
 ## [0.4.22] - 2026-12-31
 
 ### Sicherheit
