@@ -22,6 +22,7 @@ use Shopware\Components\CSRFTokenValidationException;
 use Shopware\Models\Mail\Mail;
 use Sw5CommunitySecurity\Components\BackendAccess\BackendRights;
 use Sw5CommunitySecurity\Components\BackendAccess\BackendToken;
+use Sw5CommunitySecurity\Components\BackendAccess\EntityRights;
 use Sw5CommunitySecurity\Components\BackendAccess\MailExampleData;
 use Sw5CommunitySecurity\Components\BackendAccess\PhpInfoReport;
 use Sw5CommunitySecurity\Components\BackendAccess\ResponseFields;
@@ -49,6 +50,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * - Snippet list: sorting only by the columns of the list.
  * - Lists and searches do not return login data of users (UserSecrets) and
  *   cannot be filtered or sorted by it.
+ * - Generic searches need the right for the model (EntityRights), addresses
+ *   those of the customer module.
  */
 final class BackendAccessSubscriber implements SubscriberInterface
 {
@@ -56,6 +59,23 @@ final class BackendAccessSubscriber implements SubscriberInterface
      * Listeners run in ascending order; the core listeners start at 0.
      */
     private const AFTER_CORE = 1000;
+
+    /**
+     * Another listener of the same action must not answer first.
+     */
+    private const BEFORE_OTHERS = -1000;
+
+    private const CUSTOMER_READ = [['customer', 'read'], ['customer', 'detail']];
+
+    /**
+     * Actions that change addresses => rights, one of them is enough.
+     */
+    private const CUSTOMER_ACTIONS = [
+        'create' => [['customer', 'create'], ['customer', 'update']],
+        'update' => [['customer', 'update']],
+        'syncattribute' => [['customer', 'create'], ['customer', 'update']],
+        'delete' => [['customer', 'update'], ['customer', 'delete']],
+    ];
 
     private const PRIVATE_FILES = ['openpdf', 'createdocument', 'mergedocuments', 'downloadlogfile'];
 
@@ -108,7 +128,19 @@ final class BackendAccessSubscriber implements SubscriberInterface
             'Enlight_Controller_Action_PreDispatch_Backend_Snippet' => 'onSnippetList',
             'Enlight_Controller_Action_PreDispatch_Backend_Base' => ['onUserList', self::AFTER_CORE],
             'Enlight_Controller_Action_PreDispatch_Backend_Config' => ['onUserList', self::AFTER_CORE],
-            'Enlight_Controller_Action_Backend_Search_search' => 'onSearch',
+            'Enlight_Controller_Action_Backend_Search_search' => ['onSearch', self::BEFORE_OTHERS],
+            'Enlight_Controller_Action_Backend_EntitySearch_search' => ['onSearch', self::BEFORE_OTHERS],
+            'Enlight_Controller_Action_Backend_Address_list' => 'onCustomerData',
+            'Enlight_Controller_Action_Backend_Address_detail' => 'onCustomerData',
+            'Enlight_Controller_Action_Backend_Address_create' => 'onCustomerData',
+            'Enlight_Controller_Action_Backend_Address_update' => 'onCustomerData',
+            'Enlight_Controller_Action_Backend_Address_delete' => 'onCustomerData',
+            'Enlight_Controller_Action_Backend_Address_syncAttribute' => 'onCustomerData',
+            'Enlight_Controller_Action_Backend_Address_reloadAssociation' => 'onCustomerData',
+            'Enlight_Controller_Action_Backend_Address_searchAssociation' => 'onCustomerData',
+            'Enlight_Controller_Action_Backend_CustomerQuickView_reloadAssociation' => 'onCustomerData',
+            'Enlight_Controller_Action_Backend_CustomerQuickView_searchAssociation' => 'onCustomerData',
+            'Enlight_Controller_Action_PostDispatch_Backend_EntitySearch' => 'onAnswer',
             'Enlight_Controller_Action_PostDispatch_Backend_Base' => 'onAnswer',
             'Enlight_Controller_Action_PostDispatch_Backend_Mail' => 'onAnswer',
             'Enlight_Controller_Action_PostDispatch_Backend_Order' => 'onAnswer',
@@ -183,42 +215,57 @@ final class BackendAccessSubscriber implements SubscriberInterface
 
     public function onUserList(Enlight_Controller_ActionEventArgs $args): void
     {
-        $request = $args->getRequest();
-        foreach (['filter', 'sort'] as $name) {
-            $entries = $request->getParam($name);
-            $clean = \is_array($entries) ? UserSecrets::withoutConditions($entries) : $entries;
-            if ($clean !== $entries && $this->isEnabled()) {
-                $request->setParam($name, $clean);
-            }
+        if ($this->isEnabled()) {
+            $this->removeSecretConditions($args->getRequest());
         }
     }
 
     /**
-     * The search term is compared with all text fields of the model, so
-     * backend users are listed without it.
+     * Generic searches for any model (Search and EntitySearch). Without the
+     * right for the model the result is empty, like in the search field of the
+     * backend (Search::indexAction()). Records that a selection field already
+     * contains are answered with their id only.
      */
     public function onSearch(Enlight_Event_EventArgs $args): ?bool
     {
         $request = ActionEvent::request($args);
-        $entity = $request !== null ? $request->getParam('entity') : null;
-        if ($request === null || !\is_string($entity) || !$this->isEnabled()) {
+        $entity = $request !== null ? self::searchedEntity($request) : '';
+        if ($request === null || $entity === '' || !$this->isEnabled()) {
             return null;
         }
 
+        if (!UserSecrets::isClassName($entity)) {
+            return $this->answer($args, ['success' => false, 'data' => [], 'total' => 0]);
+        }
+        if (!$this->rights->hasOneOf(EntityRights::forEntity($entity))) {
+            $selected = array_merge(EntityRights::placeholders($request->getParam('ids')), EntityRights::placeholders($request->getParam('id')));
+
+            return $this->answer($args, ['success' => true, 'data' => $selected, 'total' => \count($selected)]);
+        }
+
+        // The term is compared with all text fields of the model, so backend
+        // users are listed without it.
         if (UserSecrets::isBackendUser($entity)) {
             $request->setParam('query', '');
         }
-        if (UserSecrets::isClassName($entity)) {
+        $this->removeSecretConditions($request);
+
+        return null;
+    }
+
+    /**
+     * Customer data in controllers without a check of their own; only the
+     * customer module uses them.
+     */
+    public function onCustomerData(Enlight_Event_EventArgs $args): ?bool
+    {
+        $request = ActionEvent::request($args);
+        $action = $request !== null ? RouteName::normalize((string) $request->getActionName()) : '';
+        if (!$this->isEnabled() || $this->rights->hasOneOf(self::CUSTOMER_ACTIONS[$action] ?? self::CUSTOMER_READ)) {
             return null;
         }
 
-        $controller = ActionEvent::controller($args);
-        $view = $controller !== null ? $controller->View() : null;
-        if ($view !== null) {
-            $view->assign(['success' => false, 'data' => [], 'total' => 0]);
-        }
-
-        return true;
+        return $this->answer($args, ['success' => false, 'data' => [], 'total' => 0, 'error' => 'Insufficient Permissions', 'message' => 'Insufficient Permissions']);
     }
 
     public function onAnswer(Enlight_Controller_ActionEventArgs $args): void
@@ -256,9 +303,8 @@ final class BackendAccessSubscriber implements SubscriberInterface
     private function hiddenFields(Enlight_Controller_Request_Request $request): array
     {
         $controller = RouteName::normalize((string) $request->getControllerName());
-        $entity = $controller === 'search' ? $request->getParam('entity') : null;
-        $entity = \is_string($entity) ? $entity : '';
-        $secrets = $controller === 'search' || $controller === 'base' ? UserSecrets::FIELDS : [];
+        $entity = self::searchedEntity($request);
+        $secrets = \in_array($controller, ['search', 'entitysearch', 'base'], true) ? UserSecrets::FIELDS : [];
 
         if (($controller === 'shipping' || stripos($entity, 'Dispatch') !== false) && !$this->rights->has('shipping', 'sql_rule')) {
             return array_merge($secrets, self::SHIPPING_SQL);
@@ -269,6 +315,42 @@ final class BackendAccessSubscriber implements SubscriberInterface
         }
 
         return $secrets;
+    }
+
+    private static function searchedEntity(Enlight_Controller_Request_Request $request): string
+    {
+        $parameter = ['search' => 'entity', 'entitysearch' => 'model'][RouteName::normalize((string) $request->getControllerName())] ?? null;
+        $entity = $parameter !== null ? $request->getParam($parameter) : null;
+
+        return \is_string($entity) ? $entity : '';
+    }
+
+    private function removeSecretConditions(Enlight_Controller_Request_Request $request): void
+    {
+        foreach (['filter', 'filters', 'sort', 'sorts'] as $name) {
+            $entries = $request->getParam($name);
+            $clean = \is_array($entries) ? UserSecrets::withoutConditions($entries) : $entries;
+            if ($clean !== $entries) {
+                $request->setParam($name, $clean);
+            }
+        }
+    }
+
+    /**
+     * Answers instead of the action.
+     *
+     * @param array<string, mixed> $answer
+     */
+    private function answer(Enlight_Event_EventArgs $args, array $answer): bool
+    {
+        $controller = ActionEvent::controller($args);
+        // Shopware 5.6 declares View() as nullable.
+        $view = $controller !== null ? $controller->View() : null;
+        if ($view !== null) {
+            $view->assign($answer);
+        }
+
+        return true;
     }
 
     private function isEnabled(): bool

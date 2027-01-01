@@ -1638,11 +1638,26 @@ fi
 echo "  ok: reviews sent with a product need their own right"
 
 # Login data of backend users is neither returned nor usable as a condition.
-backend_post Search/search --data-urlencode 'entity=Shopware\Models\User\User'
-expect_backend_success "entity search still lists backend users"
-expect_marker no '"\(password\|encoder\|apiKey\|sessionId\)"' "entity search returns no login data"
-backend_post Search/search --data-urlencode 'entity=Shopware\Models\User\User' --data-urlencode 'query=sw5cs-no-such-value'
-expect_marker yes "\"username\":\"${fixture_reader}\"" "entity search does not compare the term with login data"
+for search in 'Search/search --data-urlencode entity' 'EntitySearch/search --data-urlencode model'; do
+    for model in User Customer; do
+        # shellcheck disable=SC2086 # path and option are separate words
+        backend_post ${search}="Shopware\\Models\\${model}\\${model}"
+        expect_marker yes '"total":0[,}]' "${search%%/*}: ${model} needs the right for it"
+        # shellcheck disable=SC2086
+        backend_post ${search}="Shopware\\Models\\${model}\\${model}" --data-urlencode "ids=[${fixture_customer}]"
+        expect_marker yes "\"data\":\[{\"id\":${fixture_customer},\"label\":\"#${fixture_customer}\",[^}]*}\],\"total\":1" "${search%%/*}: selected ${model} keeps its id"
+        expect_marker no '"\(email\|username\|firstname\)"' "${search%%/*}: selected ${model} is shown without data"
+    done
+    # shellcheck disable=SC2086
+    backend_post ${search}='Shopware\Models\Country\Country'
+    expect_marker no '"total":0[,}]' "${search%%/*}: master data needs no right"
+done
+backend_post "Address/list?customerId=${fixture_customer}"
+expect_marker yes 'Insufficient Permissions' "addresses need the right for customers"
+backend_post Partner/mapCustomerAccount --data "mapCustomerAccountValue=${fixture_customer}"
+expect_marker yes "^#${fixture_customer}|${fixture_customer}\$" "partner module: customers need the right for them"
+backend_post 'CustomerQuickView/searchAssociation?association=orders'
+expect_marker yes 'Insufficient Permissions' "records of customers need the right for customers"
 backend_post Search/search --data-urlencode 'entity=Shopware\Models\Tax\Tax x, Shopware\Models\User\User'
 expect_marker yes '"success":false' "entity search accepts only a class name"
 backend_post Search/search --data-urlencode 'entity=Shopware\Models\Tax\Tax'
@@ -1674,6 +1689,23 @@ SW_ADMIN_USER="${fixture_reader}" SW_ADMIN_PASSWORD="${fixture_reader_password}"
 curl -sS --max-time 60 -c "${cookie_jar}" -b "${cookie_jar}" -o "${backend_response}" "${base_url}/backend/"
 expect_marker yes "var userName = 'O.u0027Brien .u003Ci.u003Esw5cs" "backend start page: name of the user is output as text"
 expect_marker yes "prototype, 'getLogoutSnippet'" "logout hint shows the name of the user as text"
+
+# Administrators find the records, but no login data.
+backend_login
+for search in 'Search/search --data-urlencode entity' 'EntitySearch/search --data-urlencode model'; do
+    # shellcheck disable=SC2086
+    backend_post ${search}='Shopware\Models\User\User' --data-urlencode 'query=sw5cs-no-such-value'
+    expect_marker yes "\"username\":\"${fixture_reader}\"" "${search%%/*}: term is not compared with login data"
+    expect_marker no '"\(password\|encoder\|apiKey\|sessionId\)"' "${search%%/*}: no login data of backend users"
+    # shellcheck disable=SC2086
+    backend_post ${search}='Shopware\Models\Customer\Customer'
+    expect_marker yes 'sw5cs-integration@example.com' "${search%%/*}: customers are found with the right for them"
+    expect_marker no '"\(hashPassword\|encoder\|sessionId\)"' "${search%%/*}: no login data of customers"
+done
+backend_post EntitySearch/search -G --data-urlencode 'model=Shopware\Models\User\User' --data-urlencode 'filter=[{"property":"password","value":"sw5cs-no-such-value"}]'
+expect_marker yes "\"username\":\"${fixture_reader}\"" "EntitySearch: login data is no condition"
+backend_post "Address/list?customerId=${fixture_customer}"
+expect_backend_success "addresses are shown with the right for customers"
 
 if [[ "$(php "${fixture}" "${shopware_root}" mail)" != "1" ]]; then
     echo "FAIL: the stored variables of the mail template were changed" >&2

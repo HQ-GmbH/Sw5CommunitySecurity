@@ -183,7 +183,7 @@ $connection->executeUpdate(
     "INSERT INTO s_core_acl_roles (roleID, resourceID, privilegeID)
      SELECT ?, resource.id, privilege.id FROM s_core_acl_resources resource
      INNER JOIN s_core_acl_privileges privilege ON privilege.resourceID = resource.id AND privilege.name = 'read'
-     WHERE resource.name IN ('mail', 'shipping')",
+     WHERE resource.name IN ('mail', 'shipping', 'partner')",
     [$readerRoleId],
 );
 $connection->executeUpdate(

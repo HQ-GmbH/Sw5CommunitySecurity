@@ -96,6 +96,7 @@ final class BackendConfigExposureSubscriber implements SubscriberInterface
             'Enlight_Controller_Action_PreDispatch_Backend_Config' => 'onConfigPreDispatch',
             'Enlight_Controller_Action_PostDispatch_Backend_Config' => 'onConfigPostDispatch',
             'Enlight_Controller_Action_PreDispatch_Backend_Search' => 'onSearchPreDispatch',
+            'Enlight_Controller_Action_PreDispatch_Backend_EntitySearch' => 'onSearchPreDispatch',
         ];
     }
 
@@ -160,7 +161,7 @@ final class BackendConfigExposureSubscriber implements SubscriberInterface
 
         // The name ends up in a DQL FROM clause; anything but a class name could
         // hide a second model behind an allowed one.
-        $entity = $request->getParam('entity');
+        $entity = $request->getParam(RouteName::normalize((string) $request->getControllerName()) === 'entitysearch' ? 'model' : 'entity');
         if (!\is_string($entity)
             || (preg_match(self::CLASS_NAME, $entity) === 1 && preg_match(self::BLOCKED_ENTITIES, $entity) !== 1)) {
             return;
